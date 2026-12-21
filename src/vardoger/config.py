@@ -100,6 +100,41 @@ class CopilotConfig:
 
 
 @dataclass(frozen=True)
+class ClineConfig:
+    """Filesystem locations owned by Cline's shared SDK (Cline 4.x).
+
+    Resolution mirrors Cline's ``sdk/packages/shared/src/storage/paths.ts``:
+    ``CLINE_DIR`` replaces ``~/.cline``; ``CLINE_DATA_DIR`` replaces
+    ``<cline_dir>/data``; ``CLINE_SESSION_DATA_DIR`` replaces
+    ``<data_dir>/sessions``. Each override takes precedence over the default
+    derived from its parent, independently of the other overrides.
+    """
+
+    cline_dir: Path
+    data_dir: Path
+    sessions_dir: Path
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> ClineConfig:
+        """Build configuration from Cline's directory overrides and the current home."""
+        values = os.environ if environ is None else environ
+        cline_dir = _env_path(values, "CLINE_DIR") or Path.home() / ".cline"
+        data_dir = _env_path(values, "CLINE_DATA_DIR") or cline_dir / "data"
+        sessions_dir = _env_path(values, "CLINE_SESSION_DATA_DIR") or data_dir / "sessions"
+        return cls(cline_dir=cline_dir, data_dir=data_dir, sessions_dir=sessions_dir)
+
+    @property
+    def legacy_tasks_dir(self) -> Path:
+        """Pre-SDK task histories written by the Cline CLI, JetBrains, and VS Code 3.x."""
+        return self.data_dir / "tasks"
+
+    @property
+    def skills_dir(self) -> Path:
+        """User-global skills directory scanned by Cline."""
+        return self.cline_dir / "skills"
+
+
+@dataclass(frozen=True)
 class OpenClawConfig:
     """Opt-in access to OpenClaw's documented local Gateway CLI.
 
@@ -122,5 +157,10 @@ class OpenClawConfig:
 def _home_from_env(environ: Mapping[str, str] | None, variable: str, default_name: str) -> Path:
     """Return a host home directory from ``variable`` or ``~/<default_name>``."""
     values = os.environ if environ is None else environ
-    configured = values.get(variable, "").strip()
-    return Path(configured).expanduser() if configured else Path.home() / default_name
+    return _env_path(values, variable) or Path.home() / default_name
+
+
+def _env_path(values: Mapping[str, str], name: str) -> Path | None:
+    """Return the expanded path stored in ``name``, or ``None`` when unset/blank."""
+    configured = values.get(name, "").strip()
+    return Path(configured).expanduser() if configured else None

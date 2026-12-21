@@ -255,7 +255,6 @@ def _clear_platform(platform: str, scope: str, project_path: Path | None) -> boo
 def _get_reader_base(platform: str) -> Path:
     """Return the base directory for a platform's history files."""
     from vardoger.config import ClaudeCodeConfig, CodexConfig, CopilotConfig
-    from vardoger.history.cline import DEFAULT_CLINE_DIR
     from vardoger.history.cursor import DEFAULT_CURSOR_DIR
     from vardoger.history.devin import DEFAULT_DEVIN_DIR
     from vardoger.history.openclaw import DEFAULT_OPENCLAW_DIR
@@ -268,9 +267,22 @@ def _get_reader_base(platform: str) -> Path:
         "openclaw": DEFAULT_OPENCLAW_DIR,
         "copilot": CopilotConfig.from_env().session_state_dir,
         "windsurf": DEFAULT_WINDSURF_DIR,
-        "cline": DEFAULT_CLINE_DIR,
         "devin": DEFAULT_DEVIN_DIR,
     }[platform]
+
+
+def _source_resolver(platform: str) -> Callable[[str], Path]:
+    """Return a callable mapping a conversation ``source_path`` to its file.
+
+    Cline reads several independent roots, so its relative paths carry a
+    source prefix that only the adapter can resolve.
+    """
+    if platform == "cline":
+        from vardoger.history.cline import resolve_cline_file
+
+        return resolve_cline_file
+    reader_base = _get_reader_base(platform)
+    return lambda rel_path: reader_base / rel_path
 
 
 def _save_checkpoint(
@@ -280,10 +292,10 @@ def _save_checkpoint(
     if not checkpoint:
         return
     platform_key = PLATFORM_KEY[platform]
-    reader_base = _get_reader_base(platform)
+    resolve = _source_resolver(platform)
     for conv in conversations:
         if conv.source_path:
-            abs_path = reader_base / conv.source_path
+            abs_path = resolve(conv.source_path)
             if abs_path.is_file():
                 checkpoint.record(platform_key, conv.source_path, abs_path)
     checkpoint.save()
