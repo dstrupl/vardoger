@@ -565,6 +565,25 @@ def test_vardoger_personalize_threads_platform_through_instructions(
     assert 'platform="windsurf"' in text
 
 
+def test_windsurf_write_routes_global_scope_to_devin_with_notice(fake_home: Path) -> None:
+    from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
+
+    result = mcp_server.vardoger_write("- prefer small diffs\n", platform="windsurf")
+
+    agents = fake_home / ".config" / "devin" / "AGENTS.md"
+    assert result == (
+        f"vardoger: wrote personalization to {agents}\n{WINDSURF_DEPRECATION_NOTICE}"
+    )
+    assert "prefer small diffs" in agents.read_text(encoding="utf-8")
+    assert not (fake_home / ".codeium").exists()
+
+
+def test_windsurf_personalize_carries_legacy_label(fake_home: Path) -> None:
+    from vardoger.legacy import WINDSURF_LEGACY_LABEL
+
+    assert WINDSURF_LEGACY_LABEL in mcp_server.vardoger_personalize(platform="windsurf")
+
+
 def test_devin_personalize_uses_native_global_rules_not_cursor_user_rules(
     fake_home: Path,
 ) -> None:

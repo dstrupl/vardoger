@@ -28,6 +28,7 @@ from vardoger.history.claude_code import read_claude_code_history
 from vardoger.history.codex import read_codex_history
 from vardoger.history.cursor import read_cursor_history
 from vardoger.history.models import Conversation
+from vardoger.legacy import WINDSURF_LEGACY_LABEL
 from vardoger.models import CompiledProfile, FeedbackEvent, HookOutput, SessionStartContext
 from vardoger.personalization import annotate_tentative, parse_personalization
 from vardoger.prompts import feedback_context_prompt, summarize_prompt, synthesize_prompt
@@ -856,7 +857,7 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
         "--platform",
         required=True,
         choices=PLATFORM_CHOICES,
-        help="Target platform.",
+        help=f"Target platform ('windsurf' is {WINDSURF_LEGACY_LABEL}).",
     )
 
 
@@ -882,7 +883,7 @@ def main(argv: list[str] | None = None) -> None:
     setup_parser.add_argument(
         "platform",
         choices=PLATFORM_CHOICES,
-        help="Platform to set up.",
+        help=f"Platform to set up ('windsurf' is {WINDSURF_LEGACY_LABEL} and sets up devin).",
     )
 
     # status
@@ -1105,7 +1106,7 @@ def main(argv: list[str] | None = None) -> None:
         "mcp",
         help=(
             "Run the vardoger MCP server over stdio. Works with any MCP-capable "
-            "client (Cursor, Cline, Windsurf, ...). Set VARDOGER_MCP_PLATFORM to "
+            "client (Cursor, Cline, Devin, ...). Set VARDOGER_MCP_PLATFORM to "
             "the target platform so tool calls default to the right history."
         ),
     )

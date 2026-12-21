@@ -291,3 +291,20 @@ def test_report_dataclass_fields():
     assert report.platform == "cursor"
     assert report.is_stale is True
     assert report.days_since_generation is None
+
+
+def test_windsurf_status_is_labelled_legacy(tmp_path):
+    from vardoger.legacy import WINDSURF_LEGACY_LABEL
+
+    store = CheckpointStore(state_dir=tmp_path / "state")
+    with patch("vardoger.staleness._discover_files", return_value=[]):
+        report = check_staleness("windsurf", checkpoint=store)
+
+    assert report == StalenessReport(
+        platform="windsurf",
+        is_stale=True,
+        days_since_generation=None,
+        new_conversations=0,
+        changed_conversations=0,
+        reason=f"never generated — run vardoger to personalize; {WINDSURF_LEGACY_LABEL}",
+    )

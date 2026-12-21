@@ -18,6 +18,7 @@ from vardoger import __version__
 from vardoger.checkpoint import CheckpointStore, content_hash
 from vardoger.cli import _save_checkpoint, main
 from vardoger.history.models import Conversation, Message
+from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
 from vardoger.models import (
     CodexMarketplace,
     CodexPluginManifest,
@@ -178,18 +179,39 @@ def test_setup_copilot_honors_copilot_home(
     assert str(instructions) in capsys.readouterr().out
 
 
-def test_setup_windsurf_prepares_rules(
+def test_setup_windsurf_warns_and_sets_up_devin(
     fake_home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     main(["setup", "windsurf"])
-    rules = fake_home / ".codeium" / "windsurf" / "memories" / "global_rules.md"
-    skill = fake_home / ".codeium" / "windsurf" / "skills" / "vardoger-analyze" / "SKILL.md"
-    assert rules.is_file()
-    assert skill.is_file()
-    assert "name: vardoger-analyze" in skill.read_text(encoding="utf-8")
+
+    devin_skill = fake_home / ".config" / "devin" / "skills" / "analyze" / "SKILL.md"
+    assert devin_skill.is_file()
+    assert (fake_home / ".config" / "devin" / "AGENTS.md").is_file()
+    assert not (fake_home / ".codeium").exists()
     out = capsys.readouterr().out
-    assert "Prepared Windsurf global rules" in out
-    assert "Installed Windsurf skill" in out
+    assert out.startswith(
+        f"vardoger: {WINDSURF_DEPRECATION_NOTICE}\nSetting up Devin Local instead."
+    )
+    assert "Installed Devin skill" in out
+    assert "Note:" not in out
+
+
+def test_setup_windsurf_reports_legacy_artifacts_without_deleting(
+    fake_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    legacy_skill = fake_home / ".codeium" / "windsurf" / "skills" / "vardoger-analyze"
+    legacy_skill.mkdir(parents=True)
+    legacy_rules = fake_home / ".codeium" / "windsurf" / "memories" / "global_rules.md"
+    legacy_rules.parent.mkdir(parents=True)
+    legacy_rules.write_text("<!-- vardoger:start -->\nold\n<!-- vardoger:end -->\n")
+
+    main(["setup", "windsurf"])
+
+    out = capsys.readouterr().out
+    assert f"an older Vardoger Windsurf skill exists at {legacy_skill}" in out
+    assert f"Devin Local does not read {legacy_rules}" in out
+    assert legacy_skill.is_dir()
+    assert legacy_rules.is_file()
 
 
 def test_setup_cline_prepares_global_rules(
@@ -243,16 +265,7 @@ def test_setup_devin_prepares_supported_surfaces(
             "openclaw",
             (".openclaw", "skills", "vardoger", "skills", "analyze", "SKILL.md"),
         ),
-        (
-            "windsurf",
-            (
-                ".codeium",
-                "windsurf",
-                "skills",
-                "vardoger-analyze",
-                "SKILL.md",
-            ),
-        ),
+        ("windsurf", (".config", "devin", "skills", "analyze", "SKILL.md")),
         ("cline", (".cline", "skills", "vardoger-analyze", "SKILL.md")),
         ("devin", (".config", "devin", "skills", "analyze", "SKILL.md")),
     ],
@@ -274,7 +287,7 @@ def test_setup_skill_has_valid_frontmatter(
     closing_idx = lines.index("---", 1)
     frontmatter = "\n".join(lines[1:closing_idx])
 
-    expected_skill_name = "vardoger-analyze" if platform in {"windsurf", "cline"} else "analyze"
+    expected_skill_name = "vardoger-analyze" if platform == "cline" else "analyze"
     assert f"name: {expected_skill_name}" in frontmatter
     assert "description:" in frontmatter
     assert "personalize" in frontmatter
@@ -757,6 +770,28 @@ def test_feedback_reject_clears_when_no_prior_generation(
     out = capsys.readouterr().out
     assert "cleared cursor personalization" in out
     assert not (project_cwd / ".cursor" / "rules" / "vardoger.mdc").is_file()
+
+
+def test_windsurf_write_then_reject_clears_devin_and_legacy_blocks(
+    fake_home: Path,
+    stdin_feeder,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    legacy = fake_home / ".codeium" / "windsurf" / "memories" / "global_rules.md"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text("# Mine\n\n<!-- vardoger:start -->\nold\n<!-- vardoger:end -->\n")
+    stdin_feeder("- prefer tests\n")
+
+    main(["write", "--platform", "windsurf"])
+    agents = fake_home / ".config" / "devin" / "AGENTS.md"
+    assert f"wrote personalization to {agents}" in capsys.readouterr().out
+    assert "prefer tests" in agents.read_text(encoding="utf-8")
+
+    main(["feedback", "reject", "--platform", "windsurf"])
+
+    assert "cleared windsurf personalization" in capsys.readouterr().out
+    assert not agents.exists()
+    assert legacy.read_text(encoding="utf-8") == "# Mine\n"
 
 
 def test_feedback_reject_without_any_history(
