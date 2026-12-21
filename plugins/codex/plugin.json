@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "vardoger",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Personalizes your AI assistant from local conversation history using the active host model.",
   "author": {
     "name": "David Strupl"
