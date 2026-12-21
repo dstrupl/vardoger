@@ -5,10 +5,11 @@ against the current host product**. Publication and listing state lives in
 [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md); product direction lives in
 [`PRD.md`](./PRD.md).
 
-Last audited: **2026-12-21** against released Vardoger **0.4.0**. Statuses
-below include the fixes in the upcoming **0.4.1** patch release: Claude Code,
-Codex, Grok Build, and Cline 4.x history; Windsurf → Devin routing; OpenClaw
-truncated-row recovery.
+Last audited: **2026-12-21** against Vardoger **0.4.0**; statuses include the
+fixes released the same day in **0.4.1** (Claude Code, Codex, Grok Build, and
+Cline 4.x history; Windsurf → Devin routing; OpenClaw truncated-row
+recovery). Pi, GitHub Copilot in VS Code, and OpenCode V2 are on `main` for
+the unreleased **0.5.0**.
 
 Status vocabulary:
 
@@ -36,15 +37,30 @@ documentation or upstream source on `main`.
 | Legacy Windsurf / Cascade | **Obsolete** — Cascade removed 2026-09-08 (reader kept, deprecated) | Global routed to Devin `AGENTS.md` since 0.4.1; project rules still read by Devin | `setup windsurf` runs Devin setup since 0.4.1 | **Routed to Devin (0.4.1)** |
 | OpenClaw | Valid (legacy JSONL + opt-in Gateway CLI; truncated rows recovered since 0.4.1) | Valid (project scope = agent workspace) | Valid; ClawHub frozen | Works |
 
+Hosts added on `main` for **0.5.0** (unreleased; verified 2026-12-21 on the
+maintainer's machine with counts only):
+
+| Host | History read | Rules write | Skill / plugin / MCP | Local evidence |
+| --- | --- | --- | --- | --- |
+| Pi 1.10.0 | `~/.pi/agent/sessions/**/*.jsonl` v3; user/assistant text only; fork copies deduplicated by `(id, timestamp)` against `parentSession` | `vardoger:pi` section in the first context file pi loads per directory (`AGENTS.md`, else an existing `CLAUDE.md`); warns on `AGENTS.override.md` | Skill `~/.pi/agent/skills/vardoger-analyze`, `/vardoger` prompt template; `pi mcp add` printed; npm package skeleton in `plugins/pi/` (pi git installs cannot target a subdirectory) | 4 conversations, 15 user / 21 assistant messages |
+| GitHub Copilot in VS Code 1.146 | Local harness `workspaceStorage/*/chatSessions/*.json` + replayed `*.jsonl` (kinds 0–3), empty-window sessions, `~/.vardoger/imports/vscode/` exports. Default Copilot harness sessions live in `~/.copilot/session-state` and are read by `--platform copilot` (locally only empty placeholders) | Shares the Copilot CLI block (`~/.copilot/copilot-instructions.md`, `.github/copilot-instructions.md`) | Skill in `~/.copilot/skills/vardoger-analyze` (also visible to Copilot CLI — open item); `code --add-mcp` printed | 89 sessions, 304 user / 299 assistant messages, 7 projects |
+| OpenCode V2 (CLI 2.6.6) | Opt-in `VARDOGER_OPENCODE_HISTORY=1`; `opencode api session.list` (the `get /api/session --param` form ignores params on 2.6.6) + `opencode session export`; top-level, non-archived only; keyed fingerprint checkpoints; database never opened | `vardoger:opencode` section in `~/.config/opencode/AGENTS.md` (warns about the `~/.claude/CLAUDE.md` fallback) or project `AGENTS.md` | Skill `~/.config/opencode/skills/vardoger-analyze`, `/vardoger` command; `opencode mcp add` printed | 2 top-level sessions (16 subagent children skipped), 16 user / 131 assistant messages |
+
+Open items for these hosts: per-run export caching for large OpenCode
+histories, OpenCode forked sessions (`fork`), whether the OpenCode CLI
+auto-starts its service, a VS Code–only skill location, remote
+(`vscode-remote://`) workspaces, and publishing the pi package.
+
 Hosts on the maintainer's
 [December 2026 tool survey](https://dstrupl.github.io/coding-tools-and-models.html)
-that are **not yet supported** (planned in [PRD Phase 8](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)):
+that are **not yet supported** (planned in [PRD Phase 8](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)).
+None of them has local sample history yet (Antigravity, Warp, and `grok` are
+not installed; JetBrains Air is installed but `~/.junie` has no sessions), so
+the next step is rules/skill/setup support from documentation, with history
+readers once a sample session exists:
 
 | Host | History source (feasibility) | Native instruction surface | Notes |
 | --- | --- | --- | --- |
-| Pi | `~/.pi/agent/sessions/**/*.jsonl` — documented, versioned (v3) | `~/.pi/agent/AGENTS.md`, project `AGENTS.md` | Skills (`~/.pi/agent/skills`), built-in MCP, pi packages. Easiest new host. |
-| GitHub Copilot in VS Code | Copilot harness → `~/.copilot/session-state` (unconfirmed); Local harness `workspaceStorage/*/chatSessions/*.json[l]` (undocumented, removed 2027-02); "Export Chat" JSON (documented) | Same files the Copilot CLI writer already uses | Rules already reach VS Code's Copilot harness today; history does not. |
-| OpenCode (V2) | Private SQLite (also stores credentials) — **never read directly**; use `opencode session export` + `opencode api get /api/session` | `~/.config/opencode/AGENTS.md`, project `AGENTS.md` | Requires key/fingerprint checkpoints. Global `AGENTS.md` disables OpenCode's `~/.claude/CLAUDE.md` fallback. |
 | Google Antigravity | `~/.gemini/antigravity{,-cli,-ide}/brain/<id>/.system_generated/logs/transcript.jsonl` — path documented, line format not | `~/.gemini/config/rules/*.md` (`trigger: always_on`), `.agents/rules/` | Needs a sample transcript before an adapter is written. |
 | JetBrains Junie / Air | `${JUNIE_HOME:-~/.junie}/sessions/*/events.jsonl` — path documented, schema not | `~/.junie/AGENTS.md`, `.junie/AGENTS.md` / `.junie/rules/` | Air also keeps separate agent homes (`Air/.codex`, `Air/.junie`). |
 | Warp | Undocumented SQLite, cloud-synced by default | `~/.agents/AGENTS.md`, project `AGENTS.md`/`WARP.md` | Rules + skill first; history later or never. |
@@ -52,9 +68,10 @@ that are **not yet supported** (planned in [PRD Phase 8](./PRD.md#phase-8--host-
 
 Already-partial coverage: a project `AGENTS.md` written by the Codex target is
 read by Pi, OpenCode, Antigravity, Junie, Warp, and the VS Code Copilot
-harness. Because several hosts share that file, new targets must use
-platform-qualified fence markers instead of the shared
-`<!-- vardoger:start -->` block.
+harness. Because several hosts share that file, targets added in 0.5.0 use
+platform-qualified fence markers (`<!-- vardoger:pi:start -->`,
+`<!-- vardoger:opencode:start -->`) instead of the shared
+`<!-- vardoger:start -->` block, through the shared `FencedSection` helper.
 
 ## Per-host findings
 

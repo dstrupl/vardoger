@@ -6,6 +6,42 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Work toward 0.5.0 (new hosts from the maintainer's tool survey).
+
+### Added
+
+- Pi (`--platform pi`): reads `~/.pi/agent/sessions` (format v3, fork copies
+  deduplicated against the parent session), writes a `vardoger:pi` section
+  into the context file pi already loads (`AGENTS.md` by default), and
+  `vardoger setup pi` installs the `vardoger-analyze` skill and a `/vardoger`
+  prompt template and prints the `pi mcp add` command. `plugins/pi/` holds an
+  unpublished pi package skeleton.
+- GitHub Copilot in VS Code (`--platform vscode`): reads Local-harness chat
+  sessions (`chatSessions/*.json` and replayed `*.jsonl` mutation logs) and
+  "Export Chat" files from `~/.vardoger/imports/vscode/`. Rules share the
+  Copilot CLI block. Sessions from VS Code's default Copilot harness are
+  stored by the Copilot CLI engine and are read with `--platform copilot`.
+- OpenCode V2 (`--platform opencode`): opt-in history through the official
+  CLI only (`VARDOGER_OPENCODE_HISTORY=1`, `VARDOGER_OPENCODE_BIN`,
+  `VARDOGER_OPENCODE_SERVER`); top-level, non-archived sessions only. Writes a
+  `vardoger:opencode` section into `~/.config/opencode/AGENTS.md` or the
+  project `AGENTS.md`, warning when the global file would disable OpenCode's
+  `~/.claude/CLAUDE.md` fallback.
+- Keyed fingerprint checkpoints for history served by an API rather than
+  files, so unchanged OpenCode sessions are not exported again.
+
+### Changed
+
+- New targets use platform-qualified fence markers
+  (`<!-- vardoger:<platform>:start -->`) so several hosts can share one
+  project `AGENTS.md`; existing targets keep `<!-- vardoger:start -->`.
+- `compare` reads history only when a previous generation exists.
+
+### Fixed
+
+- Backslashes in generated rules are written literally instead of being
+  interpreted as regular-expression escapes when a section is replaced.
+
 ## [0.4.1] — 2026-12-21
 
 This patch release fixes history parsing regressions found by the 2026-12-21
