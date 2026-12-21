@@ -102,7 +102,11 @@ def test_portable_plugin_manifest(
     """Every portable manifest uses only the closed Agent Plugins 1.0 fields."""
     manifest_path = REPO_ROOT / "plugins" / platform / "plugin.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    # ``extensions`` is a schema-defined field for vendor namespaces; its
+    # contents are validated per vendor elsewhere.
+    extensions = manifest.pop("extensions", {})
 
+    assert set(extensions) <= {"com.openai"}
     assert manifest == {
         "$schema": PLUGIN_SCHEMA,
         "name": "vardoger",
@@ -156,6 +160,18 @@ def test_codex_interface_meets_final_directory_text_limits() -> None:
     assert len(interface["shortDescription"]) <= 30
     assert len(interface["developerName"]) <= 80
     assert interface["supportURL"] == "https://github.com/dstrupl/vardoger/issues"
+
+
+def test_codex_openai_extension_marks_desktop_only_and_mirrors_overlay() -> None:
+    """The inline OpenAI extension replaces the overlay, so both must agree."""
+    portable = json.loads((REPO_ROOT / "plugins/codex/plugin.json").read_text(encoding="utf-8"))
+    overlay = json.loads(
+        (REPO_ROOT / "plugins/codex/.codex-plugin/plugin.json").read_text(encoding="utf-8")
+    )
+    openai = portable["extensions"]["com.openai"]
+
+    assert (openai["requires_local_executor"], overlay["requires_local_executor"]) == (True, True)
+    assert openai["interface"] == overlay["interface"]
 
 
 def test_devin_native_plugin_package() -> None:

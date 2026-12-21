@@ -71,9 +71,23 @@ def _validate_manifests(
     if portable.get("version") != version or overlay.get("version") != version:
         _fail("Codex manifest versions must match pyproject.toml")
 
-    interface = overlay.get("interface")
+    extensions = portable.get("extensions")
+    openai = extensions.get("com.openai") if isinstance(extensions, dict) else None
+    if not isinstance(openai, dict):
+        _fail("plugin.json must contain an extensions.com.openai object")
+    # Skills-only plugins that run local commands must be marked desktop-only.
+    if openai.get("requires_local_executor") is not True:
+        _fail("extensions.com.openai.requires_local_executor must be true")
+    if overlay.get("requires_local_executor") is not True:
+        _fail(".codex-plugin/plugin.json must set requires_local_executor to true")
+
+    interface = openai.get("interface")
     if not isinstance(interface, dict):
-        _fail(".codex-plugin/plugin.json must contain an interface object")
+        _fail("extensions.com.openai must contain an interface object")
+    # The inline extension replaces the compatibility overlay, so older hosts
+    # that only read the overlay must see exactly the same listing.
+    if overlay.get("interface") != interface:
+        _fail(".codex-plugin/plugin.json interface must match extensions.com.openai")
     return interface
 
 

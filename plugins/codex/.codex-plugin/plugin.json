@@ -15,6 +15,7 @@
     "local-first"
   ],
   "skills": "./skills/",
+  "requires_local_executor": true,
   "interface": {
     "displayName": "Vardoger",
     "shortDescription": "Personalize from your history",
