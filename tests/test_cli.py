@@ -1195,7 +1195,8 @@ def test_setup_opencode_installs_skill_and_command_and_prints_steps(
 ) -> None:
     import sys
 
-    monkeypatch.setattr("vardoger.setup.shutil.which", lambda _name: None)
+    monkeypatch.setattr("vardoger.config._OPENCODE_SYSTEM_APPLICATIONS", fake_home)
+    monkeypatch.setattr("vardoger.setup.shutil.which", lambda *_args, **_kwargs: None)
     claude_md = fake_home / ".claude" / "CLAUDE.md"
     claude_md.parent.mkdir()
     claude_md.write_text("# Claude rules\n")
@@ -1230,6 +1231,8 @@ def test_setup_opencode_forwards_configured_binary_to_mcp_command(
     out = capsys.readouterr().out
     assert "/opt/oc/opencode-cli mcp add vardoger --global" in out
     assert "--env VARDOGER_OPENCODE_BIN=/opt/oc/opencode-cli" in out
+    assert "/opt/oc/opencode-cli service set env VARDOGER_OPENCODE_HISTORY 1" in out
+    assert "/opt/oc/opencode-cli service set env VARDOGER_OPENCODE_BIN /opt/oc/opencode-cli" in out
     assert "VARDOGER_OPENCODE_BIN=/full/path" not in out
     assert "stop reading" not in out
 

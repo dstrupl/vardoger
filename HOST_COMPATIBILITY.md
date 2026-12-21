@@ -43,21 +43,31 @@ maintainer's machine with counts only):
 | Host | History read | Rules write | Skill / plugin / MCP | Local evidence |
 | --- | --- | --- | --- | --- |
 | Pi 1.10.0 | `~/.pi/agent/sessions/**/*.jsonl` v3; user/assistant text only; fork copies deduplicated by `(id, timestamp)` against `parentSession` | `vardoger:pi` section in the first context file pi loads per directory (`AGENTS.md`, else an existing `CLAUDE.md`); warns on `AGENTS.override.md` | Skill `~/.pi/agent/skills/vardoger-analyze`, `/vardoger` prompt template; `pi mcp add` printed; npm package skeleton in `plugins/pi/` (pi git installs cannot target a subdirectory) | 4 conversations, 15 user / 21 assistant messages |
-| GitHub Copilot in VS Code 1.146 | Local harness `workspaceStorage/*/chatSessions/*.json` + replayed `*.jsonl` (kinds 0–3), empty-window sessions, `~/.vardoger/imports/vscode/` exports. Default Copilot harness sessions live in `~/.copilot/session-state` and are read by `--platform copilot` (locally only empty placeholders) | Shares the Copilot CLI block (`~/.copilot/copilot-instructions.md`, `.github/copilot-instructions.md`) | Skill in `~/.copilot/skills/vardoger-analyze` (also visible to Copilot CLI — open item); `code --add-mcp` printed | 89 sessions, 304 user / 299 assistant messages, 7 projects |
+| GitHub Copilot in VS Code 1.146 | Local harness `workspaceStorage/*/chatSessions/*.json` + replayed `*.jsonl` (kinds 0–3), empty-window sessions, `~/.vardoger/imports/vscode/` exports. Default Copilot harness sessions live in `~/.copilot/session-state` and are read by `--platform copilot` (locally only empty placeholders) | Shares the Copilot CLI block (`~/.copilot/copilot-instructions.md`, `.github/copilot-instructions.md`) | Shared Copilot skill in `~/.copilot/skills/vardoger-analyze` with history source selection; `code --add-mcp` printed | 89 sessions, 304 user / 299 assistant messages, 7 projects |
 | OpenCode V2 (CLI 2.6.6) | Opt-in `VARDOGER_OPENCODE_HISTORY=1`; `opencode api session.list` (the `get /api/session --param` form ignores params on 2.6.6) + `opencode session export`; top-level, non-archived only; keyed fingerprint checkpoints; database never opened | `vardoger:opencode` section in `~/.config/opencode/AGENTS.md` (warns about the `~/.claude/CLAUDE.md` fallback) or project `AGENTS.md` | Skill `~/.config/opencode/skills/vardoger-analyze`, `/vardoger` command; `opencode mcp add` printed | 2 top-level sessions (16 subagent children skipped), 16 user / 131 assistant messages |
 
-Open items for these hosts: per-run export caching for large OpenCode
-histories, OpenCode forked sessions (`fork`), whether the OpenCode CLI
-auto-starts its service, a VS Code–only skill location, remote
-(`vscode-remote://`) workspaces, and publishing the pi package.
+The [VS Code skill reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
+lists `~/.copilot/skills` for both harnesses. The shared skill selects the
+history source before analysis. VS Code 1.146 omits the session ID from chat
+exports, so a saved Local session and an export of that session can both
+be counted. Remote (`vscode-remote://`) workspaces and pi package publication
+remain open.
+
+OpenCode Desktop 2.6.6 on macOS ships a bundled CLI that Vardoger can use
+when `opencode` is absent from `PATH`. A disposable OpenCode profile
+discovered the skill and `/vardoger`. In a synthetic history run, Vardoger
+skipped an ordinary child session and read a fork reported as a root.
+Checkpoints skipped unchanged sessions with readable messages on the next run.
+The MCP metadata call exported three candidate sessions, and a batch request
+in the same process reused the results without another export. Separate CLI
+metadata and batch invocations each exported the three candidates.
 
 Hosts on the maintainer's
 [December 2026 tool survey](https://dstrupl.github.io/coding-tools-and-models.html)
 that are **not yet supported** (planned in [PRD Phase 8](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)).
-None of them has local sample history yet (Antigravity, Warp, and `grok` are
-not installed; JetBrains Air is installed but `~/.junie` has no sessions), so
-the next step is rules/skill/setup support from documentation, with history
-readers once a sample session exists:
+The local verification session focuses on installed hosts. Antigravity,
+Junie/Air, Warp, and the `grok` terminal app are deferred until an install
+is available for testing.
 
 | Host | History source (feasibility) | Native instruction surface | Notes |
 | --- | --- | --- | --- |

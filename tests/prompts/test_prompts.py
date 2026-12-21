@@ -55,12 +55,16 @@ def test_devin_skill_explains_opt_in_atif_exports() -> None:
     assert "--export ~/.vardoger/imports/devin/" in text
 
 
-def test_vscode_skill_points_copilot_harness_users_to_copilot_platform() -> None:
+def test_shared_copilot_skill_selects_history_before_status() -> None:
     text = analyze_skill_body("vscode", "GitHub Copilot in VS Code")
 
-    assert "`--platform copilot`" in text
+    assert text.startswith("## Choose the Copilot history source")
+    assert "Use `--platform copilot` for GitHub Copilot CLI or VS Code's default" in text
+    assert "Use `--platform vscode` for VS Code's Local harness" in text
     assert "~/.vardoger/imports/vscode/" in text
-    assert "vardoger prepare --platform vscode" in text
+    assert text.index("Keep the chosen platform for every command") < text.index(
+        "vardoger status --platform vscode --json"
+    )
 
 
 def test_opencode_skill_explains_opt_in_cli_history() -> None:

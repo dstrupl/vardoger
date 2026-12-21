@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -258,7 +259,8 @@ class OpenCodeConfig:
     credentials.
 
     ``VARDOGER_OPENCODE_HISTORY`` enables history reads. ``VARDOGER_OPENCODE_BIN``
-    selects the CLI executable (default: ``opencode`` on ``PATH``), and
+    selects the CLI executable. Without an override, use ``opencode`` on
+    ``PATH`` or the CLI bundled with OpenCode.app on macOS.
     ``VARDOGER_OPENCODE_SERVER`` is forwarded as ``--server`` to target a
     specific server URL instead of the background service. ``XDG_CONFIG_HOME``
     relocates ``~/.config``, which holds OpenCode's global instructions,
@@ -275,12 +277,11 @@ class OpenCodeConfig:
         """Build configuration from Vardoger's OpenCode variables and XDG paths."""
         values = os.environ if environ is None else environ
         raw_enabled = values.get("VARDOGER_OPENCODE_HISTORY", "").strip().lower()
-        configured_bin = values.get("VARDOGER_OPENCODE_BIN", "").strip()
         server = values.get("VARDOGER_OPENCODE_SERVER", "").strip()
         xdg_config = _env_path(values, "XDG_CONFIG_HOME") or Path.home() / ".config"
         return cls(
             history_enabled=raw_enabled in _TRUE_VALUES,
-            binary=str(Path(configured_bin).expanduser()) if configured_bin else "opencode",
+            binary=_opencode_binary(values),
             server=server or None,
             config_dir=xdg_config / "opencode",
         )
@@ -350,3 +351,21 @@ def _pi_settings_session_dir(settings_path: Path) -> Path | None:
         return None
     path = Path(configured).expanduser()
     return path if path.is_absolute() else None
+
+
+_OPENCODE_SYSTEM_APPLICATIONS = Path("/Applications")
+_OPENCODE_BUNDLED_CLI = Path("OpenCode.app/Contents/Resources/opencode-cli")
+
+
+def _opencode_binary(values: Mapping[str, str]) -> str:
+    configured = values.get("VARDOGER_OPENCODE_BIN", "").strip()
+    if configured:
+        return str(Path(configured).expanduser())
+    if sys.platform == "darwin" and not shutil.which(
+        "opencode", path=values.get("PATH", os.defpath)
+    ):
+        for directory in (_OPENCODE_SYSTEM_APPLICATIONS, Path.home() / "Applications"):
+            bundled_cli = directory / _OPENCODE_BUNDLED_CLI
+            if bundled_cli.is_file() and os.access(bundled_cli, os.X_OK):
+                return str(bundled_cli)
+    return "opencode"

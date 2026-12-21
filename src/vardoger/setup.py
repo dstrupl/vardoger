@@ -492,12 +492,13 @@ def setup_opencode() -> None:
     command_path.write_text(opencode_command_prompt(), encoding="utf-8")
 
     binary_found = shutil.which(config.binary) is not None
+    binary = config.binary if binary_found else "opencode"
     mcp_env = ["--env", "VARDOGER_MCP_PLATFORM=opencode", "--env", "VARDOGER_OPENCODE_HISTORY=1"]
     if config.binary != "opencode":
         mcp_env.extend(("--env", f"VARDOGER_OPENCODE_BIN={config.binary}"))
     mcp_command = shlex.join(
         [
-            config.binary if binary_found else "opencode",
+            binary,
             "mcp",
             "add",
             "vardoger",
@@ -522,8 +523,11 @@ def setup_opencode() -> None:
         print("  export VARDOGER_OPENCODE_BIN=/full/path/to/opencode")
     print("For the skill and /vardoger command, the OpenCode service must see the")
     print("same variables; persist them and restart the service:")
-    print("  opencode service set env VARDOGER_OPENCODE_HISTORY 1")
-    print("  opencode service restart")
+    service = shlex.join([binary, "service"])
+    print(f"  {service} set env VARDOGER_OPENCODE_HISTORY 1")
+    if binary != "opencode":
+        print(f"  {service} set env VARDOGER_OPENCODE_BIN {shlex.quote(binary)}")
+    print(f"  {service} restart")
     print()
     print("Optional: register the Vardoger MCP server globally (omit the")
     print("VARDOGER_OPENCODE_HISTORY env to keep history access off):")

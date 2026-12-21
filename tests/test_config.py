@@ -234,12 +234,37 @@ def test_vscode_user_dirs_override_replaces_defaults(fake_home: Path) -> None:
     )
 
 
-def test_opencode_config_defaults(fake_home: Path) -> None:
+def test_opencode_config_defaults(fake_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("vardoger.config._OPENCODE_SYSTEM_APPLICATIONS", fake_home)
     assert OpenCodeConfig.from_env({}) == OpenCodeConfig(
         history_enabled=False,
         binary="opencode",
         server=None,
         config_dir=fake_home / ".config" / "opencode",
+    )
+
+
+def test_opencode_config_finds_the_macos_cli_when_not_on_path(
+    fake_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("vardoger.config.sys.platform", "darwin")
+    monkeypatch.setattr("vardoger.config._OPENCODE_SYSTEM_APPLICATIONS", fake_home)
+    bundled = fake_home / "Applications/OpenCode.app/Contents/Resources/opencode-cli"
+    bundled.parent.mkdir(parents=True)
+    bundled.touch()
+    bundled.chmod(0o700)
+    bin_dir = fake_home / "bin"
+    bin_dir.mkdir()
+    env = {"PATH": str(bin_dir)}
+
+    assert OpenCodeConfig.from_env(env).binary == str(bundled)
+    standalone = bin_dir / "opencode"
+    standalone.touch()
+    standalone.chmod(0o700)
+    assert OpenCodeConfig.from_env(env).binary == "opencode"
+    assert (
+        OpenCodeConfig.from_env({**env, "VARDOGER_OPENCODE_BIN": "custom-cli"}).binary
+        == "custom-cli"
     )
 
 
