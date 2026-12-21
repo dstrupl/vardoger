@@ -1138,3 +1138,45 @@ def test_profile_preview_json_includes_provenance(
     payload = json.loads(capsys.readouterr().out)
     assert payload["sources"] == [{"platform": "cursor", "generation": 1}]
     assert payload["preferences"][0]["evidence"][0]["platform"] == "cursor"
+
+
+def test_source_filter_skips_unchanged_and_old_keyed_sources(tmp_path: Path) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from vardoger.cli import _make_source_filter
+    from vardoger.history.models import HistorySource
+
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("opencode", "s/unchanged", "u:1")
+    stats = {"skipped_mtime": 0, "skipped_hash": 0, "accepted": 0}
+    source_filter = _make_source_filter(store, "opencode", 86400, stats)
+    now = datetime.now(UTC)
+
+    decisions = [
+        source_filter(HistorySource("s/unchanged", "u:1", now)),
+        source_filter(HistorySource("s/changed", "c:2", now)),
+        source_filter(HistorySource("s/old", "o:1", now - timedelta(days=3))),
+        source_filter(HistorySource("s/undated", "n:1")),
+    ]
+
+    assert (decisions, stats) == (
+        [False, True, False, True],
+        {"skipped_mtime": 1, "skipped_hash": 1, "accepted": 2},
+    )
+
+
+def test_save_checkpoint_records_keyed_conversations_by_fingerprint(tmp_path: Path) -> None:
+    store = CheckpointStore(state_dir=tmp_path)
+    conversation = Conversation(
+        messages=[Message(role="user", content="Hi")],
+        platform="codex",
+        source_path="keyed/session/s1",
+        source_fingerprint="s1:100",
+    )
+
+    _save_checkpoint(store, [conversation], "codex")
+
+    assert (
+        store.is_changed_key("codex", "keyed/session/s1", "s1:100"),
+        store.is_changed_key("codex", "keyed/session/s1", "s1:101"),
+    ) == (False, True)

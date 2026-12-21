@@ -14,6 +14,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from vardoger.checkpoint import CheckpointStore
+from vardoger.history.models import HistorySource
 from vardoger.legacy import WINDSURF_LEGACY_LABEL
 from vardoger.models import StalenessReport
 
@@ -65,18 +66,38 @@ def _discover_files(platform: str) -> list[tuple]:
     return discover() if discover is not None else []
 
 
+def _discover_sources(platform: str) -> list[HistorySource]:
+    """Return keyed sources for platforms whose history is served by a CLI/API."""
+    discover = _keyed_source_discovery().get(platform)
+    return discover() if discover is not None else []
+
+
+def _keyed_source_discovery() -> dict[str, Callable[[], list[HistorySource]]]:
+    """Map keyed-checkpoint platforms to their source discovery callables."""
+    return {}
+
+
 def _count_new_and_changed(
     store: CheckpointStore,
     platform_key: str,
     files: list[tuple],
+    sources: list[HistorySource] | None = None,
 ) -> tuple[int, int]:
-    """Return (new_count, changed_count) across the discovered files."""
+    """Return (new_count, changed_count) across discovered files and keyed sources."""
+    changes = [
+        (rel_path, store.is_changed(platform_key, rel_path, abs_path))
+        for abs_path, rel_path in files
+    ]
+    changes.extend(
+        (source.key, store.is_changed_key(platform_key, source.key, source.fingerprint))
+        for source in sources or []
+    )
     new_count = 0
     changed_count = 0
-    for abs_path, rel_path in files:
-        if not store.is_changed(platform_key, rel_path, abs_path):
+    for key, is_changed in changes:
+        if not is_changed:
             continue
-        if store.get_checkpoint(platform_key, rel_path) is not None:
+        if store.get_checkpoint(platform_key, key) is not None:
             changed_count += 1
         else:
             new_count += 1
@@ -175,11 +196,13 @@ def _check_staleness(
     generated_at = datetime.fromisoformat(generation.generated_at)
     days_since = (datetime.now(UTC) - generated_at).days
 
-    new_count, changed_count = _count_new_and_changed(
-        store,
-        platform_key,
-        discovered_files if discovered_files is not None else _discover_files(platform),
-    )
+    if platform in _keyed_source_discovery():
+        files: list[tuple] = []
+        sources = _discover_sources(platform)
+    else:
+        files = discovered_files if discovered_files is not None else _discover_files(platform)
+        sources = []
+    new_count, changed_count = _count_new_and_changed(store, platform_key, files, sources)
     total_new = new_count + changed_count
     is_stale = total_new >= new_threshold or days_since >= days_threshold
 

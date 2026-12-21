@@ -28,15 +28,37 @@ class Message:
     timestamp: datetime | None = None
 
 
+@dataclass(frozen=True)
+class HistorySource:
+    """A conversation source identified by key and fingerprint instead of a file.
+
+    Hosts that expose history only through a CLI or API cannot be hashed
+    file by file. Their adapters describe each session with a stable ``key``
+    (also used as the conversation's ``source_path``), a ``fingerprint`` that
+    changes whenever the session changes, and an optional ``modified_at``
+    used by ``--since`` filtering.
+    """
+
+    key: str
+    fingerprint: str
+    modified_at: datetime | None = None
+
+
 @dataclass
 class Conversation:
-    """A sequence of messages from one session."""
+    """A sequence of messages from one session.
+
+    ``source_fingerprint`` is set only by adapters that read keyed sources
+    (see :class:`HistorySource`); the checkpoint store then records the
+    fingerprint under ``source_path`` instead of hashing a file.
+    """
 
     messages: list[Message] = field(default_factory=list)
     platform: str = ""
     project: str | None = None
     session_id: str | None = None
     source_path: str | None = None
+    source_fingerprint: str | None = None
 
     @property
     def message_count(self) -> int:

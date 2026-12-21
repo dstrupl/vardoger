@@ -4,7 +4,9 @@
 
 Tracks which conversation files have already been analyzed by storing
 a SHA-256 content hash per file. On subsequent runs, files whose hash
-hasn't changed are skipped.
+hasn't changed are skipped. Hosts that serve history through a CLI or API
+instead of files use keyed checkpoints: a stable key plus the SHA-256 of a
+caller-supplied fingerprint string (for example ``"<id>:<updated>"``).
 
 Also records per-platform generation metadata (timestamp, conversation
 count, output path, output content + hash, confidence metadata) and
@@ -171,6 +173,29 @@ class CheckpointStore:
             self._state.checkpoints[platform] = {}
         self._state.checkpoints[platform][rel_path] = FileCheckpoint(
             sha256=file_hash(abs_path),
+            processed_at=datetime.now(UTC).isoformat(),
+        )
+
+    # -- keyed checkpoints (sources read through a host API, not files) --
+
+    def is_changed_key(self, platform: str, key: str, fingerprint: str) -> bool:
+        """Return True if ``key`` is new or its recorded fingerprint differs.
+
+        Hosts whose history is served by a CLI or API (rather than readable
+        files) supply a stable ``key`` and a ``fingerprint`` string that
+        changes whenever the source changes, e.g. ``f"{id}:{updated_at}"``.
+        """
+        stored = self._state.checkpoints.get(platform, {}).get(key)
+        return not (stored and stored.sha256 == content_hash(fingerprint))
+
+    def record_key(self, platform: str, key: str, fingerprint: str) -> None:
+        """Record a keyed source as processed with the hash of its fingerprint.
+
+        The hash is stored in the same ``FileCheckpoint.sha256`` field used
+        for file content, so keyed sources need no state migration.
+        """
+        self._state.checkpoints.setdefault(platform, {})[key] = FileCheckpoint(
+            sha256=content_hash(fingerprint),
             processed_at=datetime.now(UTC).isoformat(),
         )
 
