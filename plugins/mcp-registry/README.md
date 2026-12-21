@@ -7,7 +7,7 @@ Desktop's MCP gallery, VS Code's MCP picker, the enterprise Internal MCP
 Registry feature of Windsurf (now Devin Desktop), and other MCP hosts.
 
 The [public registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10)
-marks 0.5.0 as active and latest. Set `VARDOGER_MCP_PLATFORM` in your MCP
+marks 0.5.1 as active and latest. Set `VARDOGER_MCP_PLATFORM` in your MCP
 client configuration to choose the default for tools that omit the
 `platform` argument. For example, set it to `codex` to use Codex history.
 An unset or empty value defaults to `cursor` (Grok Build, formerly Cursor).
