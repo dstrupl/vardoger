@@ -3,8 +3,8 @@
 Vardoger is live in the official
 [Model Context Protocol Registry](https://github.com/modelcontextprotocol/registry)
 as `io.github.dstrupl/vardoger`. The registry feed is consumed by Docker
-Desktop's MCP gallery, VS Code's MCP picker, Windsurf's enterprise Internal MCP
-Registry feature, and other MCP hosts.
+Desktop's MCP gallery, VS Code's MCP picker, the enterprise Internal MCP
+Registry feature of Windsurf (now Devin Desktop), and other MCP hosts.
 
 The public registry serves `0.4.0` as the active latest version, matching the
 tracked `server.json` and PyPI release. That version was published and verified

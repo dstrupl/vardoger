@@ -1,193 +1,172 @@
 # Manual marketplace submission runbook
 
-Last verified: **2026-09-27**
+Last updated: **2026-12-21**
 
 This is the owner-facing execution plan for actions that require a browser
 login, attestation, license decision, force-push, or upstream review. It does
 not authorize any external write by itself. Review the prepared change and
 obtain explicit owner approval immediately before each submission or PR update.
 
-## Recommended order
+Current listing state lives in [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md);
+whether each integration still works on the current host lives in
+[`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
 
-1. Monitor the submitted Cline marketplace PR without duplicating the legacy
-   issue; CLI install and MCP runtime acceptance now pass.
-2. Monitor the submitted Cursor recovery and clean-profile test when the host
-   application is available.
-3. Keep Devin Local acceptance account-gated unless the owner later chooses to
-   register; synthetic tests do not replace a real ATIF export.
-4. Treat the Codex official-directory submission as lower priority than hosts where
-   Vardoger remains clearly differentiated.
-5. Keep ClawHub unpublished for current OpenClaw 2.0 until both compatibility
-   and licensing are resolved.
-6. Monitor the refreshed Docker and Copilot PRs without reposting or pinging.
+## Owner action list
 
-Claude Code's community entry, the Official MCP Registry, McpMux, PyPI, and
-the `awesome-copilot` skill are current and need no owner action.
+1. **Grok Build (formerly Cursor):** follow up with support on the 2026-09-27
+   recovery application. Do not submit a duplicate.
+2. **Claude Code community catalog:** after 0.4.1 ships, update the
+   submission so the catalog pin moves past 0.3.2.
+3. **Codex official directory:** retry through **Skills only** once
+   `requires_local_executor` is added and the archive is rebuilt.
+4. **Cline:** close legacy issue `cline/mcp-marketplace#1394` as superseded by
+   `cline/marketplace#143`.
+5. **Docker MCP Registry:** wait; no action.
+6. **0.4.1 release:** approve the patch release.
+7. **Optional discovery:** add GitHub repository topics and a first-party
+   skills.sh listing.
+
+No owner action is needed for PyPI, the Official MCP Registry (until 0.4.1 is
+published), the Claude custom marketplace, the Codex and Copilot custom
+marketplaces, the `awesome-copilot` skill, or Copilot PR #56, which was rebased
+on 2026-12-21 and now waits only on required review. ClawHub stays frozen and
+Devin live acceptance stays account-gated.
 
 ## Common preflight
 
-- [x] Work from clean public `main` at `f189c2a824b795c1f5985c3f4a6729f2d645e348` or later.
-- [x] Confirm the intended release is on PyPI and every manifest carries the
+- [ ] Work from clean public `main` at the 0.4.1 release commit or later
+  (0.4.0 is `f189c2a824b795c1f5985c3f4a6729f2d645e348`).
+- [ ] Confirm the intended release is on PyPI and every manifest carries the
   same version.
-- [x] Run `uv run ruff check .`, `uv run ruff format --check .`,
+- [ ] Run `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy src/`, and `uv run pytest`.
-- [x] Use the GitHub account `dstrupl` for repository submissions.
-- [x] Record the submission URL or ID, date, exact source commit, and current
+- [ ] Use the GitHub account `dstrupl` for repository submissions.
+- [ ] Record the submission URL or ID, date, exact source commit, and current
   review state in `MARKETPLACE_STATUS.md` before ending the session.
 
-## 1. Host-compatibility release
+## 1. Grok Build (formerly Cursor) support follow-up
 
-Do not submit stale packages to new review queues. The portable packaging and
-Claude metadata portions are complete in this working tree. The 0.4.0 version
-is a SemVer minor release because it adds public `vardoger profile` commands,
-Devin and OpenClaw history integrations, portable plugin packages, and new
-global delivery behavior without removing existing contracts. Before
-submission:
+Cursor was renamed Grok Build on 2026-11-30. The marketplace is now the Grok
+Build Marketplace but still lives at `cursor.com/marketplace`, and
+`https://cursor.com/marketplace/vardoger` still shows **Marketplace Plugin Not
+Found** despite returning HTTP 200.
 
-- validate the Agent Plugins 1.0 root `plugin.json` now present in each Codex,
-  Cursor, and Copilot package, retaining host-specific compatibility files;
-- verify Cline user-global and legacy `.clinerules` project delivery;
-- verify `windsurf` remains clearly labeled as legacy Cascade, while the
-  separate `devin` target consumes only explicit `--export` ATIF files and
-  writes documented AGENTS/rules/skills paths;
-- confirm the Claude custom-marketplace metadata still matches the release;
-- verify direct installs for every supported host.
+The owner submitted the current recovery application on 2026-09-27 and Cursor
+confirmed receipt. There has been no response for about three months, and the
+publisher page is submit-only with no status view. Contact support, reference
+the 2026-09-27 application for the public `dstrupl/vardoger` repository, and
+ask for its status. Do not file another application through
+`cursor.com/marketplace/publish`. The prepared
+[listing copy and recovery checklist](plugins/cursor/submission/README.md)
+still applies.
 
-The local release-candidate gate also requires the full repository quality
-suite, deterministic Codex archive validation, wheel and sdist inspection, and
-installation from the built wheel into a clean temporary environment. These
-checks prepare the artifact but do not replace required CI, tagging, GitHub
-release, PyPI publication, or clean-profile UI acceptance in each host.
+After any acceptance, test the MCP server and `.mdc` rule lifecycle from a
+clean profile and verify the public route in a signed-out browser before
+marking the row Live.
 
-Local evidence captured on 2026-09-27:
+## 2. Claude Code community catalog update
 
-- Ruff, formatting, MyPy, rendered-skill consistency, Bandit, and pip-audit
-  passed; 389 tests passed with 90.13% combined coverage.
-- Twine accepted both `vardoger-0.4.0-py3-none-any.whl` and
-  `vardoger-0.4.0.tar.gz`; a clean wheel install resolved MCP 1.30.0 and loaded
-  the MCP server as Vardoger 0.4.0.
-- All eight `setup` targets passed from the installed wheel, including valid
-  0.4.0 OpenClaw frontmatter. The profile compiler completed sources, preview,
-  preview-only write, and explicit `--apply` acceptance while preserving
-  existing `AGENTS.md` content.
-- Record fresh SHA-256 values after the final documentation edit and artifact
-  rebuild; do not embed the sdist's own digest in a file included by the sdist.
+The community catalog still pins `plugins/claude-code` at `f813e9ca…`, whose
+plugin manifest is 0.3.2. The documented automatic re-pin did not happen for
+0.4.0. 0.4.0 also drops assistant messages from Claude Code history, so wait
+for 0.4.1 rather than moving the pin to 0.4.0.
 
-Release delivery completed on 2026-09-27: PR #37 was rebase merged, main CI
-passed, annotated tag `v0.4.0` and the GitHub release are live, and trusted
-publishing uploaded the matching wheel (`a364b910...`) and source distribution
-(`ad3ddd53...`) to PyPI. Host UI acceptance and separately versioned registry
-updates remain independent follow-up gates.
+After 0.4.1 is on PyPI and tagged:
 
-## 2. Cursor Plugin Registry
+1. Confirm `plugins/claude-code` and `.claude-plugin/marketplace.json` carry
+   0.4.1 and `claude plugin validate --strict` passes.
+2. From the claude.ai plugin-submissions dashboard, update or resubmit the
+   existing Vardoger entry. Say it is a version update of an existing listing,
+   not a new plugin, to avoid a duplicate row.
+3. Check the pin after the next nightly sync:
 
-Current public state: `https://cursor.com/marketplace/vardoger` displays
-**Marketplace Plugin Not Found**, despite returning HTTP 200.
+   ```bash
+   curl -sL https://raw.githubusercontent.com/anthropics/claude-plugins-community/main/.claude-plugin/marketplace.json \
+     | python3 -c 'import json,sys;print([p for p in json.load(sys.stdin)["plugins"] if p["name"]=="vardoger"])'
+   ```
 
-The current official schemas have been checked locally. Use the prepared
-[listing copy and recovery checklist](plugins/cursor/submission/README.md).
-
-The owner submitted the current publisher application on 2026-09-27 and Cursor
-confirmed receipt. Do not submit another duplicate while it is under review.
-The remaining work is to test the MCP server and `.mdc` rule lifecycle from a
-clean Cursor profile when the host application is available, then verify the
-public route in a signed-out browser before marking the row Live.
-
-## 3. GitHub Copilot CLI default marketplace
-
-Current review item: [`github/copilot-plugins#56`](https://github.com/github/copilot-plugins/pull/56).
-On 2026-09-27 it was rebased onto upstream `fbf7c53`, reduced to the exact
-Vardoger marketplace object plus README line, force-pushed with lease, and
-marked ready for review. GitHub reports it mergeable and blocked only on
-required review.
-
-Copilot CLI 1.0.88 installed the public source package from
-`dstrupl/vardoger:plugins/copilot` in a clean temporary profile and listed
-Vardoger 0.4.0 as enabled. The refreshed submission head is `226217c`; see the
-[recorded evidence](plugins/copilot/submission/README.md). Monitor the PR and
-respond to reviewer feedback, but do not repost or ping without a material
-change.
-
-## 4. Cline marketplace
-
-Legacy issue [`cline/mcp-marketplace#1394`](https://github.com/cline/mcp-marketplace/issues/1394)
-is still open but no longer represents the current intake path. Do not ping,
-duplicate, or close it without owner approval.
-
-Current review item: [`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143).
-The focused `registry/mcps/vardoger/entry.json` contribution was submitted on
-2026-09-27 from commit `536c66c`. Upstream `npm run validate` passed all 204
-entries. Cline CLI 3.0.65 accepted the exact rendered install command, persisted
-`VARDOGER_MCP_PLATFORM=cline`, and public Vardoger 0.4.0 completed MCP
-initialization and exposed all nine tools. The temporary entry was removed
-afterward. Cline's published macOS ARM64 binary currently has an invalid code
-signature and its MCP installer ignores `--data-dir`; keep those host defects
-separate from Vardoger's passing lifecycle. Monitor the PR and respond to
-reviewer feedback; leave legacy issue #1394 untouched.
-
-## 5. OpenAI universal Plugins Directory
+## 3. Codex official directory (Skills only)
 
 The custom repository marketplace remains live and is independent of this
-submission. Use the current [OpenAI submission guide](https://developers.openai.com/plugins/deploy/submission)
-and [plugin packaging guide](https://developers.openai.com/plugins/build/plugins).
+submission. On 2026-09-27 the portal offered only **With MCP**, which must not
+be used: Vardoger's MCP server is local stdio, not a public HTTPS endpoint, and
+local stdio MCP needs a partner allowlist. OpenAI's
+[submission docs](https://developers.openai.com/plugins/deploy/submission) now
+describe a **Skills only** path, and skills that need local execution must set
+`extensions.com.openai.requires_local_executor: true`.
 
-1. Confirm the selected OpenAI organization grants **Apps Management: Write**
-   and exposes the verified David Strupl developer identity.
-2. Run `.venv/bin/python scripts/build-codex-submission.py --check`, build the
-   deterministic archive, and inspect its four-file manifest and SHA-256.
+Repository prerequisite (not owner-only): add that flag to the Codex manifest
+and to `scripts/build-codex-submission.py`, then rebuild and record the new
+archive SHA-256. The previous 0.4.0 archive (`c193c9c4…`) lacks the flag.
+
+Owner steps once the rebuilt archive exists:
+
+1. Confirm the organization grants **Apps Management: Write** and exposes the
+   verified individual identity (verified on 2026-09-27).
+2. Run `.venv/bin/python scripts/build-codex-submission.py --check` and inspect
+   the archive's file list and SHA-256.
 3. Re-run exactly five positive and three negative tests from
    `plugins/codex/submission/TEST_CASES.md` using the synthetic fixture.
-4. Verify the website, support, privacy, and terms URLs without authentication,
-   and confirm the portal accepts a skill whose core local workflow requires
-   the separately installed `vardoger` CLI.
-5. Create the portal draft, copy the prepared listing material, select the
-   verified identity, review all attestations, and submit.
-6. After approval, explicitly publish the approved version; approval alone
-   does not make it visible in the shared ChatGPT/Codex Plugins Directory.
+4. Verify the website, support, privacy, and terms URLs without authentication.
+5. Choose **Skills only**. If the portal still offers only **With MCP**, stop
+   and record that the blocker persists.
+6. Copy the prepared listing material, select the verified identity, review
+   every attestation, and submit.
+7. After approval, explicitly publish the approved version; approval alone
+   does not make it visible in the directory.
 
-Repository-side evidence is complete: Codex CLI 0.146.0 clean-installed
-Vardoger 0.4.0 from public `main`, and the deterministic four-file archive has
-SHA-256 `c193c9c4ee119d4283baf11099c282cc990279c075e8a3cb65289bf33ff6861d`.
-The OpenAI individual developer identity is now verified. The portal still
-exposes only **With MCP**, not the documented **Skills only** path. Do not use
-`With MCP`: Vardoger's MCP server is local stdio and is not a stable public
-HTTPS endpoint. The next gate is OpenAI access/support for Skills-only upload;
-after that, the remaining reviewer cases, attestations, submission, and
-post-approval publication are human/representational actions.
+## 4. Close legacy Cline issue #1394
 
-## 6. OpenClaw ClawHub
+[`cline/mcp-marketplace#1394`](https://github.com/cline/mcp-marketplace/issues/1394)
+has had no comments since 2026-04-20, and upstream is bulk-closing legacy
+submissions as “[Retired]”. With owner approval, close it with a one-line note
+that the submission moved to
+[`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143).
 
-The public listing at `https://clawhub.ai/dstrupl/vardoger-analyze` currently
-shows 0.3.1, security status `Review`, and MIT-0. Current ClawHub documentation
-says every published skill is MIT-0 and forbids conflicting per-skill license
-terms, while the source skill declares Apache-2.0.
+Leave #143 open but invest no further effort: upstream has not merged
+anything since 2026-09-18 and Cline was acquired by Replit on 2026-12-16. Its
+2026-09-27 evidence (validation of all 204 entries, Cline CLI 3.0.65 install,
+and MCP handshake with all nine tools) is recorded in
+[`plugins/cline/submission/README.md`](plugins/cline/submission/README.md).
 
-OpenClaw 2.0 history analysis now has an explicit full-read path through the
-official Gateway CLI's `sessions.list` and `chat.history` methods. It never
-queries SQLite directly or accepts credentials, but the current checkout lacks
-a disposable OpenClaw installation for live acceptance. Do not republish a
-ClawHub analyzer until that test passes.
-
-Stop for an explicit owner decision:
-
-- If MIT-0 distribution is accepted, prepare a ClawHub-specific artifact with
-  no contradictory license metadata, dry-run it, publish the current release,
-  and verify the owner-qualified public page.
-- If it is not accepted, do not republish; retire or clearly mark the ClawHub
-  route unsupported while retaining local OpenClaw installation.
-
-## 7. Docker MCP Registry
+## 5. Docker MCP Registry: wait
 
 [`docker/mcp-registry#2949`](https://github.com/docker/mcp-registry/pull/2949)
-remains open, mergeable, and blocked on review. On 2026-09-27 its branch was
-rebased onto current upstream and refreshed to the peeled Vardoger 0.4.0 commit
-`f189c2a`, with Devin metadata and corrected local-versus-host-model privacy
-copy. The one-file YAML diff parses successfully; Go, Task, and Docker are not
-installed here, so the previously successful 11-check validation and image
-tool discovery were not rerun. The Official MCP Registry already supplies a
-live Docker-compatible discovery route. Check this PR only at low frequency;
-do not repost or ping without new review feedback or a material upstream
-schema change.
+is open, mergeable, and review-required, refreshed on 2026-09-27 to the peeled
+0.4.0 commit `f189c2a`. Upstream rarely merges new servers. Do not repost or
+ping. Refresh `source.commit` only if a reviewer responds or 0.4.1 changes the
+container behavior.
+
+## 6. Approve the 0.4.1 release
+
+0.4.1 bumps certifi and PyJWT for 15 open Dependabot alerts (two critical)
+and carries the host fixes listed in `HOST_COMPATIBILITY.md`. The owner
+approves the merge, tag, GitHub release, and trusted PyPI publication. (Stale Dependabot
+PR #36 was already closed on 2026-12-21.) After publication, bump and
+republish `plugins/mcp-registry/server.json`, then do step 2.
+
+## 7. Optional discovery
+
+- **GitHub topics:** add a few repository topics (for example `mcp`,
+  `claude-code`, `codex`, `copilot`, `ai-assistant`) from the repository
+  settings.
+- **skills.sh:** verify `npx skills add dstrupl/vardoger` installs the shared
+  skill, then pursue a first-party `dstrupl/vardoger` listing. skills.sh
+  currently lists only the `awesome-copilot` copy and two third-party forks.
+
+## Closed or superseded steps
+
+- **Copilot default marketplace PR #56:** draft, refresh, and mark-ready steps
+  are complete. Rebased 2026-12-21 onto upstream `b0216dbc`; head `003631e1`;
+  awaiting review. Respond only to reviewer feedback.
+- **ClawHub:** frozen on 2026-09-27. The owner declined mandatory MIT-0 terms
+  and retained Apache-2.0. The listing shows 0.3.2 with a clean scan; do not
+  publish 0.4.x. Direct OpenClaw installation remains supported.
+- **Devin Local acceptance:** account-gated; the owner declined to register an
+  account solely for validation. The `windsurf` target is migrating toward
+  `devin`.
+- **0.4.0 release:** delivered on 2026-09-27 (PR #37, tag `v0.4.0`, wheel
+  `a364b910…`, sdist `ad3ddd53…`).
 
 ## Completion bookkeeping
 

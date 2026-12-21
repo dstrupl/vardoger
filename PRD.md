@@ -1,8 +1,8 @@
 # vardoger — Product Requirements Document
 
 > **Version:** 0.4.0
-> **Date:** 2026-09-27
-> **Status:** Public beta (Phases 1–3 and 5 shipped; marketplace and host refresh in progress)
+> **Last updated:** 2026-12-21
+> **Status:** Public beta (Phases 1–3 and 5 shipped; marketplace and host refresh in progress; Phase 8 host-coverage refresh planned for 0.4.1 and 0.5.0 — see [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md))
 >
 > **Implementation status legend:**
 > - [x] Implemented
@@ -40,13 +40,13 @@ vardoger targets the leading AI coding environments:
 
 | Platform | Vendor | Distribution Model |
 |---|---|---|
-| **Cursor** | Anysphere | Cursor Plugin Registry (MCP server) + `pipx install` direct-install fallback |
+| **Grok Build (formerly Cursor)** | xAI (renamed from Cursor 2026-11-30) | Grok Build Marketplace at `cursor.com/marketplace` (MCP server) + `pipx install` direct-install fallback; CLI slug remains `cursor` |
 | **Claude Code** | Anthropic | Claude Code plugin marketplace (GitHub-based) |
 | **OpenAI Codex** | OpenAI | Codex plugin directory + custom marketplaces |
 | **OpenClaw** | OpenClaw (open-source) | Direct local skill install; frozen legacy ClawHub listing |
 | **GitHub Copilot CLI** | GitHub / Microsoft | Copilot CLI plugin marketplace (custom sources) + `pipx install` direct-install fallback |
-| **Devin Local / legacy Windsurf** | Cognition | Direct skill + CLI/MCP setup; supported ATIF exports for Devin, legacy Cascade paths for Windsurf |
-| **Cline** | Cline (open-source VS Code extension) | `cline/marketplace` pull request + `pipx install` direct-install fallback |
+| **Devin Local / legacy Windsurf** | Cognition | Direct skill + CLI/MCP setup; supported ATIF exports for Devin, legacy Cascade paths for Windsurf (Cascade removed from Devin Desktop 2026-09-08; `windsurf` target migrating to `devin`) |
+| **Cline** | Cline (open-source VS Code extension; acquired by Replit 2026-12-16, OSS extension and CLI continue) | `cline/marketplace` pull request + `pipx install` direct-install fallback |
 
 Each platform has its own conversation storage format, system prompt contribution mechanism, and plugin distribution channel. vardoger must integrate natively with all of them.
 
@@ -67,6 +67,29 @@ longer be positioned as seven independent replacements for native memory.
 
 The strategic follow-on is Phase 7: compile an auditable profile across host
 silos, then project it into portable and host-specific instruction surfaces.
+
+### 3.2 Usefulness audit (2026-12-21)
+
+Re-assessed against each host's current native memory and instruction
+features. Per-host evidence lives in
+[`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
+
+| Platform | Current value | Direction |
+|---|---|---|
+| Claude Code | Useful, high overlap | Auto memory (on by default) and `/insights` are strong; keep Vardoger as cross-project, reviewable, user-global rules. |
+| Codex | Useful when Memories are off; high overlap when enabled | Memories are strong when enabled; distill into short, binding `AGENTS.md` rules. |
+| Grok Build (formerly Cursor) | Useful | The desktop app has no memory, so Vardoger still adds value there; the `grok` CLI has dynamic memory on by default. |
+| GitHub Copilot CLI | Weakest | Copilot Memory, `/chronicle improve`, and Dreaming (preview) cover most of the loop; retain local-only, user-global, cross-host value. |
+| Cline | Useful once fixed | Low native overlap; becomes useful again once Cline 4.x history is read. |
+| Devin Local | High value, narrow collection | Devin Local does not persist memories, but only opt-in CLI `--export` sessions are collectable. |
+| OpenClaw | Low incremental value | High overlap with `USER.md`, `MEMORY.md`, `memory session-backfill`, and its Codex/Claude Code memory import. |
+
+**Positioning.** Every supported host now ships some native memory or
+instruction-improvement loop. Vardoger's durable differentiation is local-only
+analysis plumbing with no backend or telemetry, one reviewable profile across
+hosts, and short, binding, user-owned rules rather than an opaque memory store.
+History readers must never feed host-injected memory, instruction wrappers, or
+Vardoger's own prior output back into analysis.
 
 ---
 
@@ -107,7 +130,18 @@ The checkpoint store must:
 
 ## 5. Platform Integration Details
 
-### 5.1 Cursor [x]
+### 5.1 Grok Build (formerly Cursor) [x]
+
+> **Status (2026-12-21):** Cursor was renamed Grok Build on 2026-11-30; docs
+> moved to `docs.grok.com/build/` and the marketplace is now the Grok Build
+> Marketplace, still at `cursor.com/marketplace`. The `cursor` CLI slug and
+> `~/.cursor/` paths are unchanged. Transcript reading, `.mdc` rule delivery,
+> and MCP setup remain valid, but subagent transcripts under
+> `agent-transcripts/<parent>/subagents/*.jsonl` are counted as user
+> conversations in 0.4.0. Planned for 0.4.1: skip `subagents/`, rename
+> user-facing labels, and type the entry model. The `grok` terminal app
+> (`$GROK_HOME`, `~/.grok`) is not covered yet (Phase 8, 0.5.0). The
+> Vardoger Marketplace listing is still unavailable.
 
 #### Conversation History Storage [x]
 
@@ -146,9 +180,20 @@ which is Vardoger's direct-install fallback.
 
 ---
 
-### 5.2 Claude Code [x]
+### 5.2 Claude Code [x] (regression: see status)
 
-#### Conversation History Storage [x]
+> **Status (2026-12-21):** History reading is broken in 0.4.0. Every
+> assistant line fails validation because the entry model types `message` too
+> narrowly, while real lines carry `usage` objects and null
+> `stop_sequence`/`container` fields; a local check parsed 2,105 user and 0
+> assistant messages. Test fixtures lacked those fields. `CLAUDE_CONFIG_DIR`
+> is also not honored, so Vardoger can write rules that a host using that
+> directory never loads. Rules delivery, the plugin, and the `SessionStart`
+> hook remain valid. Planned for 0.4.1: a typed message model with
+> `extra="ignore"`, a realistic fixture, and `CLAUDE_CONFIG_DIR` handling in a
+> config class.
+
+#### Conversation History Storage [x] (regression: see status)
 
 | Source | Location | Format |
 |---|---|---|
@@ -202,6 +247,17 @@ Plugins are git repositories. Installation clones into `~/.claude/plugins/cache/
 
 ### 5.3 OpenAI Codex [x]
 
+> **Status (2026-12-21):** Rollout reading works, but host-injected "user"
+> text (`# AGENTS.md instructions` wrappers, `<environment_context>`, and
+> Vardoger's own fenced block) is counted as user input, so Vardoger can
+> re-read its own output. `archived_sessions/` and `CODEX_HOME` are not read
+> or honored. `AGENTS.override.md`, when present, replaces `AGENTS.md`, which
+> can hide the global rules. OpenAI plugin settings now belong under
+> `extensions.com.openai` in the root `plugin.json`, and Skills-only directory
+> listings that need local execution must set `requires_local_executor: true`.
+> Planned for 0.4.1: filter host-injected text, read `archived_sessions/`,
+> and honor `CODEX_HOME`.
+
 #### Conversation History Storage [x]
 
 | Source | Location | Format |
@@ -252,6 +308,14 @@ is followed by an explicit publisher action before the plugin becomes public.
 
 ### 5.4 OpenClaw [x]
 
+> **Status (2026-12-21):** Works. The Gateway `sessions.list` and
+> `chat.history` schemas on OpenClaw `main` still accept every parameter
+> Vardoger sends. Gaps: rows marked `__openclaw.truncated` are included
+> silently as partial text, and project-scope `<project>/skills/` delivery
+> only applies when that directory is the agent workspace (default
+> `~/.openclaw/workspace`). Planned for 0.4.1: truncated-row handling and
+> project-scope documentation. ClawHub remains frozen.
+
 #### Conversation History Storage
 
 | Source | Location | Format |
@@ -301,6 +365,14 @@ Install via `pipx install vardoger && vardoger setup openclaw`. ClawHub publishi
 
 ### 5.5 GitHub Copilot CLI [x]
 
+> **Status (2026-12-21):** Works for Copilot CLI. History, rules, plugin,
+> and marketplace paths match current docs; only legacy flat files were
+> available for a local check. VS Code Copilot Chat history is not read,
+> although the instruction files Vardoger writes also reach VS Code's Copilot
+> harness. A `vscode` platform for VS Code history is planned in Phase 8
+> (0.5.0). Native overlap is the highest of any host (Copilot Memory,
+> `/chronicle improve`, Dreaming).
+
 #### Conversation History Storage [x]
 
 | Source | Location | Format |
@@ -338,6 +410,17 @@ Copilot CLI supports registering third-party plugin marketplaces via `copilot pl
 ---
 
 ### 5.6 Devin Desktop / legacy Windsurf [x]
+
+> **Status (2026-12-21):** Cascade was removed in Devin Desktop 3.9.19 on
+> 2026-09-08 and `windsurf.com` redirects to `devin.ai`. The legacy Cascade
+> history reader and the global `~/.codeium/windsurf/memories/global_rules.md`
+> target are obsolete; Devin does not import that file. Project rules under
+> `.windsurf/rules/`, plus the skill and MCP config under
+> `~/.codeium/windsurf/`, are still imported by Devin. The Devin target works
+> but reads only opt-in CLI `--export` sessions; Desktop history has no
+> documented export. Decision: migrate the `windsurf` target toward `devin`.
+> Planned for 0.4.1: stop writing the obsolete `global_rules.md` and add
+> `trigger: always_on` to the project rule.
 
 #### Conversation History Storage [x]
 
@@ -385,9 +468,20 @@ Global personalization is delivered to a fenced section in
 
 ---
 
-### 5.7 Cline [x]
+### 5.7 Cline [x] (regression: see status)
 
-#### Conversation History Storage [x]
+> **Status (2026-12-21):** History reading is broken for Cline 4.x. Cline 4.0
+> writes sessions to `~/.cline/data/sessions/<id>/<id>.messages.json` (index
+> `~/.cline/data/db/sessions.db`, overridable via `CLINE_DIR`,
+> `CLINE_DATA_DIR`, `CLINE_SESSION_DATA_DIR`); 0.4.0 reads only the pre-v4 VS
+> Code `globalStorage` tasks and also misses `~/.cline/data/tasks/`. Global
+> rules remain valid; `.clinerules` still works but is deprecated in favor of
+> `.cline/rules/`; Cline now supports skills. Replit acquired Cline on
+> 2026-12-16; the Apache-2.0 extension and CLI continue with BYO keys.
+> Planned for 0.4.1: a 4.x sessions reader, `CLINE_*` env handling, a
+> `.cline/rules` project target, and an optional skill.
+
+#### Conversation History Storage [x] (regression: see status)
 
 | Source | Location | Format |
 |---|---|---|
@@ -523,10 +617,10 @@ The core analysis logic must be shared across all platform integrations. Platfor
 
 **Deliverables:**
 - [x] PyPI publishing for `pip install vardoger` / `pipx install vardoger` (current release: 0.4.0)
-- [ ] Cursor Plugin Registry — **recovery submitted 2026-09-27, awaiting review**; Cursor confirmed receipt of the current Vardoger publisher application. The public route still displays “Marketplace Plugin Not Found,” so publication and signed-out installability remain open.
+- [ ] Grok Build (formerly Cursor) Marketplace — **recovery submitted 2026-09-27, awaiting review**; Cursor confirmed receipt of the current Vardoger publisher application. The public route still displays “Marketplace Plugin Not Found,” so publication and signed-out installability remain open.
 - [x] Claude Code community catalog + custom marketplace — **Live**, re-add verified 2026-07-09 in [`anthropics/claude-plugins-community`](https://github.com/anthropics/claude-plugins-community); the self-served `.claude-plugin/marketplace.json` path remains available through `/plugin marketplace add dstrupl/vardoger`.
 - [ ] Codex custom marketplace + official directory — the self-served catalog is **Live** at `.agents/plugins/marketplace.json`; Codex CLI 0.146.0 clean-installed Vardoger 0.4.0. The portable manifest and deterministic archive (`c193c9c4…`) are validated, and the individual OpenAI developer identity is verified. The portal currently exposes only **With MCP**, not the documented **Skills only** upload path, so submission is blocked on OpenAI access/support rather than repository work.
-- [x] Skill publishing to ClawHub for OpenClaw — publishing was achieved, but the [current public listing](https://clawhub.ai/dstrupl/vardoger-analyze) has regressed to 0.3.1 with security status `Review` and mandatory MIT-0 terms. On 2026-09-27 the owner declined those terms, retained Apache-2.0, and intentionally froze this distribution route; direct local installation remains supported.
+- [x] Skill publishing to ClawHub for OpenClaw — publishing was achieved; the [current public listing](https://clawhub.ai/dstrupl/vardoger-analyze) exposes 0.3.2 with a clean moderation verdict (corrected 2026-12-21; earlier passes recorded a 0.3.1 regression) but still carries mandatory MIT-0 terms. On 2026-09-27 the owner declined those terms, retained Apache-2.0, and intentionally froze this distribution route; direct local installation remains supported.
 - [x] Plugin packaging and marketplace submission for GitHub Copilot CLI — **custom marketplace live (self-served)** via `plugins/copilot/marketplace.json` (Copilot CLI has no central registry for custom marketplaces — users install directly via `copilot plugin marketplace add dstrupl/vardoger:plugins/copilot`); **`awesome-copilot` live** as [`vardoger-analyze`](https://github.com/github/awesome-copilot/blob/main/skills/vardoger-analyze/SKILL.md) ([PR #1461](https://github.com/github/awesome-copilot/pull/1461) merged 2026-04-28 by [`aaronpowell`](https://github.com/aaronpowell) into `staged` as [`2f4f41b8`](https://github.com/github/awesome-copilot/commit/2f4f41b8bdeae0a96a4370f9d77358eafec4fe8f); auto-published to `main`, installable today via `gh skills install github/awesome-copilot vardoger-analyze`)
 - [ ] GitHub Copilot CLI default marketplace — [PR #56](https://github.com/github/copilot-plugins/pull/56) was rebased onto current upstream, reduced to the focused Vardoger object and README line, clean-installed with Copilot CLI 1.0.88, and marked ready. It is mergeable and awaits required review.
 - [x] Windsurf and Devin direct distribution — 0.4.0 supports both the legacy Cascade skill/rules/history paths and first-class Devin ATIF imports, `.devin/*` rules, and `~/.config/devin/*` setup.
@@ -616,7 +710,8 @@ host-integration capabilities without breaking existing contracts.
   path. Copilot PR #56 and Cline PR #143 await upstream review.
 - [x] Resolve ClawHub's mandatory MIT-0 distribution gate. On 2026-09-27 the
   owner declined dual-licensing, retained Apache-2.0, and froze the legacy
-  listing at its currently exposed 0.3.1 version. Direct OpenClaw installation
+  listing at its currently exposed version (0.3.2 with a clean moderation
+  verdict, per the 2026-12-21 correction). Direct OpenClaw installation
   remains supported.
 - [x] Publish the validated 0.4.0 compatibility release. PR #37 was rebase
   merged at `f189c2a`; main CI passed, annotated tag `v0.4.0` and the GitHub
@@ -662,6 +757,69 @@ native memory or history-learning features. Their memories remain vendor
 silos, while Claude's auto-memory is repository-scoped and Devin Local does
 not persist memories. Cross-host ownership, provenance, and portability are
 therefore the defensible product advantage.
+
+---
+
+### Phase 8 — Host Coverage Refresh (2026-12 audit) [ ]
+
+**Goal:** Fix the regressions and quality issues found by the 2026-12-21
+host-compatibility audit against released 0.4.0, then extend coverage to the
+hosts on the maintainer's December 2026 tool survey. Evidence and per-host
+status live in [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
+
+**0.4.1 — correctness and security patch:**
+
+- [ ] Claude Code: fix assistant-message parsing with a typed message model
+  and a realistic fixture; apply the same treatment to the Grok Build
+  (Cursor) entry model.
+- [ ] Codex: filter host-injected user text (`AGENTS.md` instruction
+  wrappers, `<environment_context>`, and Vardoger's own block); read
+  `archived_sessions/`; honor `CODEX_HOME`.
+- [ ] Cline: add a 4.x sessions reader (`~/.cline/data/sessions`, legacy
+  `~/.cline/data/tasks`, and VS Code `globalStorage`); honor `CLINE_*`
+  environment overrides; add a `.cline/rules` project target and an optional
+  skill.
+- [ ] Grok Build (formerly Cursor): skip `subagents/` transcripts and rename
+  user-facing labels.
+- [ ] Centralize host-home configuration in config classes for
+  `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `CLINE_*`, and `GROK_HOME`.
+- [ ] Bump certifi to ≥2026.10.18 and PyJWT to ≥2.15.x; stay on MCP 1.x.
+- [ ] Migrate the `windsurf` target toward `devin`: stop writing the
+  obsolete `global_rules.md` and add `trigger: always_on` to the project rule.
+- [ ] OpenClaw: handle `__openclaw.truncated` rows and document project-scope
+  semantics (agent workspace only).
+
+**0.5.0 — new hosts (all hosts on the maintainer's survey page):**
+
+- [ ] Platform-qualified fence markers for shared `AGENTS.md` files, so
+  several targets can coexist in one file.
+- [ ] Pi.
+- [ ] GitHub Copilot in VS Code (`vscode` platform): read `chatSessions`
+  JSON/JSONL and "Export Chat" imports; reuse the Copilot writer.
+- [ ] OpenCode (V2) through the official CLI/API only, never its private
+  SQLite store, with key/fingerprint checkpoints (also enables incremental
+  OpenClaw Gateway reads).
+- [ ] Google Antigravity.
+- [ ] JetBrains Junie / Air.
+- [ ] Warp (rules and skill first).
+- [ ] `grok` terminal app (Grok Build).
+
+**Distribution:**
+
+- [ ] Rebase Copilot default-marketplace PR #56.
+- [ ] Open a McpMux update PR.
+- [ ] Re-pin the Claude community catalog entry after 0.4.1.
+- [ ] Submit to the Codex official directory via Skills-only
+  (`requires_local_executor: true`).
+- [ ] Follow up with Grok Build support on the missing Marketplace listing.
+- [ ] Add repository topics and a first-party skills.sh listing.
+- [ ] Publish a pi package.
+- [ ] Close superseded Cline issue #1394.
+
+**Success criteria:** Every supported host reads current history correctly
+with no host-injected or self-generated text in analysis input, open
+dependency advisories are resolved, and each new host either ships with
+tests against a documented contract or has an explicit, owned blocker.
 
 ---
 
@@ -727,11 +885,17 @@ vardoger state:
   Checkpoints: ~/.vardoger/state.json (per-platform processing watermarks)
   Import dirs:  ~/.vardoger/imports/devin/ (created by vardoger setup devin)
 
-Cursor:
+Grok Build (formerly Cursor; CLI slug `cursor`):
   History:  ~/.cursor/projects/<slug>/agent-transcripts/<uuid>/<uuid>.jsonl
-  History:  ~/.cursor/chats/<hash>/<uuid>/store.db
+            (subagents/*.jsonl under a parent transcript: skip, planned 0.4.1)
+  History:  ~/.cursor/chats/<hash>/<uuid>/store.db (not read)
   Output:   <project>/.cursor/rules/vardoger.mdc
-  Plugin:   Cursor Plugin Registry or ~/.cursor/mcp.json (MCP server)
+  Plugin:   Grok Build Marketplace (cursor.com/marketplace) or
+            ~/.cursor/mcp.json (MCP server)
+
+grok terminal app (planned, 0.5.0):
+  History:  $GROK_HOME (default ~/.grok) — format undocumented (planned)
+  Output:   ~/.grok global rules or <project>/.grok/rules/*.md (planned)
 
 Claude Code:
   History:  ~/.claude/projects/<encoded-path>/<session-uuid>.jsonl
@@ -767,17 +931,36 @@ Devin Local:
   Skill:    ~/.config/devin/skills/analyze/SKILL.md
   Plugin:   Direct skill + CLI/MCP setup in plugins/devin/README.md
 
-Windsurf:
-  History:  ~/.codeium/windsurf/**/*.jsonl
-  Output:   ~/.codeium/windsurf/memories/global_rules.md (global, fenced section)
-            <project>/.windsurf/rules/vardoger.md (project, dedicated file)
+Legacy Windsurf / Cascade (Cascade removed 2026-09-08; migrating to Devin):
+  History:  ~/.codeium/windsurf/**/*.jsonl (obsolete — no new data)
+  Output:   ~/.codeium/windsurf/memories/global_rules.md (global, fenced
+            section — obsolete, not imported by Devin)
+            <project>/.windsurf/rules/vardoger.md (project, dedicated file;
+            still imported by Devin)
   Skill:    ~/.codeium/windsurf/skills/vardoger-analyze/SKILL.md
   Plugin:   Direct skill + MCP setup in plugins/windsurf/README.md; MCP Store remains editorial
 
 Cline:
   History:  <VS Code globalStorage>/saoudrizwan.claude-dev/tasks/<task-id>/api_conversation_history.json
+            (pre-v4 only)
+            ~/.cline/data/sessions/<id>/<id>.messages.json (Cline 4.x, planned 0.4.1)
+            ~/.cline/data/tasks/ (legacy CLI tasks, planned 0.4.1)
   Output:   ~/Documents/Cline/Rules/vardoger.md (global default)
             <project>/.clinerules/vardoger.md (if .clinerules is a directory)
             <project>/.clinerules (fenced section, if .clinerules is a single file)
+            <project>/.cline/rules/vardoger.md (planned 0.4.1; .clinerules is deprecated)
   Plugin:   Cline MCP Marketplace — install guide at plugins/cline/llms-install.md
+
+Planned hosts (0.5.0; none implemented yet):
+  Pi:                 ~/.pi/agent/sessions/**/*.jsonl; ~/.pi/agent/AGENTS.md
+  Copilot in VS Code: workspaceStorage/*/chatSessions/*.json[l] or Export Chat
+                      JSON; same instruction files as the Copilot CLI writer
+  OpenCode (V2):      `opencode session export` / `opencode api` only (private
+                      SQLite never read); ~/.config/opencode/AGENTS.md
+  Google Antigravity: ~/.gemini/antigravity*/brain/<id>/.system_generated/logs/transcript.jsonl;
+                      ~/.gemini/config/rules/*.md, .agents/rules/
+  JetBrains Junie/Air: ${JUNIE_HOME:-~/.junie}/sessions/*/events.jsonl;
+                      ~/.junie/AGENTS.md, .junie/rules/
+  Warp:               rules + skill first (~/.agents/AGENTS.md, AGENTS.md/WARP.md);
+                      history undocumented
 ```

@@ -3,6 +3,13 @@
 Status: opt-in read path implemented and live-accepted; direct installation is
 supported and the legacy ClawHub route is intentionally frozen.
 
+Re-checked 2026-12-21 against OpenClaw v2026.12.16 (see
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openclaw)): the closed
+`sessions.list` and `chat.history` schemas on `main` still accept every
+parameter and paging field Vardoger sends. One gap remains in released 0.4.0:
+rows flagged `__openclaw.truncated` are included as partial text (see
+[Truncated rows](#truncated-rows)).
+
 ## Supported history contract
 
 OpenClaw 2.0 owns canonical session and transcript state in per-agent SQLite.
@@ -45,6 +52,14 @@ with the owning session identity before the default non-`--full` workflow can
 be enabled. Remote targets and scope changes remain OpenClaw CLI concerns;
 Vardoger does not accept authentication or endpoint overrides.
 
+### Truncated rows
+
+`chat.history` can return display-truncated rows marked
+`__openclaw.truncated`. Vardoger 0.4.0 keeps their partial text without
+recovering the rest. The official UI fetches the full message with
+`chat.message.get`. Handling for these rows is planned so Vardoger no longer
+analyzes fragments silently.
+
 ## Acceptance criteria
 
 - [x] Works against a disposable OpenClaw profile without direct SQLite access.
@@ -52,6 +67,8 @@ Vardoger does not accept authentication or endpoint overrides.
   `operator.sessions.read` (or the older broader read-only scope).
 - [x] Handles pagination and filters synthetic reset/compaction rows.
 - [ ] Persists stable message anchors for incremental reads.
+- [ ] Handles `__openclaw.truncated` rows instead of silently analyzing
+  partial text.
 - [x] Produces the same normalized conversation model as other history adapters.
 - [x] Has fixture-based protocol tests plus one human-approved live acceptance
   test against a disposable Gateway.
@@ -83,7 +100,9 @@ ClawHub publishes every skill under MIT-0 and does not permit a conflicting
 per-skill license override. On 2026-09-27 the owner declined dual-licensing,
 retained Apache-2.0 for Vardoger and its OpenClaw skill, and froze the existing
 ClawHub route. Do not publish another ClawHub version or treat its exposed
-0.3.1 artifact as the supported current package. The direct local OpenClaw
+artifact as the supported current package. (Correction, 2026-12-21: the
+listing exposes 0.3.2, not 0.3.1, with a clean moderation verdict under
+MIT-0.) The direct local OpenClaw
 installation remains supported under Apache-2.0. Reopening ClawHub publication
 requires a new explicit owner decision or a platform contract that can preserve
 the project's license.

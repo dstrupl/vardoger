@@ -12,6 +12,29 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reader, including synthetic history filtering and authentication-rotation
   behavior, and freeze the legacy ClawHub route after the owner declined its
   mandatory MIT-0 distribution terms in favor of retaining Apache-2.0.
+- Record the 2026-12-21 host-compatibility audit of released 0.4.0 in a new
+  `HOST_COMPATIBILITY.md`, the source of truth for whether each integration
+  still works against the current host product, and plan the fixes and new
+  hosts as PRD Phase 8 (0.4.1 patch, 0.5.0 new hosts).
+- Document Cursor's 2026-11-30 rename to Grok Build (the `cursor` CLI slug is
+  unchanged), the removal of Cascade from Devin Desktop on 2026-09-08, and
+  Replit's 2026-12-16 acquisition of Cline (the open-source extension and CLI
+  continue).
+- Correct the ClawHub record: the frozen listing exposes 0.3.2 with a clean
+  moderation verdict, not a 0.3.1 regression; the MIT-0 conflict remains.
+
+### Known issues (0.4.0)
+
+- Claude Code: assistant messages are dropped because real transcript lines
+  fail entry validation; only user messages reach analysis.
+- Cline: history written by Cline 4.x under `~/.cline/data/` is not read.
+- Codex: host-injected text (`AGENTS.md` instruction wrappers,
+  `<environment_context>`, and Vardoger's own block) is counted as user input.
+- Grok Build (formerly Cursor): subagent transcripts are counted as user
+  conversations.
+- Legacy Windsurf: the global `~/.codeium/windsurf/memories/global_rules.md`
+  target is obsolete; Devin does not import it.
+- Open Dependabot alerts for certifi and PyJWT.
 
 ## [0.4.0] — 2026-09-27
 

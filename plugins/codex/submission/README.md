@@ -9,6 +9,26 @@ checked on 2026-09-27.
 The repository marketplace under `.agents/plugins/` is already live. This
 package is for the separate public directory available in ChatGPT and Codex.
 
+## Status (2026-12-21)
+
+The 2026-09-27 attempt was blocked because the portal offered only **With
+MCP** (see [Current build evidence](#current-build-evidence)). The official
+directory now documents a **Skills only** path, including how skills that need
+local execution must declare it, so that blocker may be lifted and a retry is
+planned. Two documented requirements are not yet met by
+the checked-in manifest or `scripts/build-codex-submission.py`:
+
+- OpenAI-specific settings now belong under `extensions.com.openai` in the
+  root `plugin.json`; `.codex-plugin/plugin.json` is only a fallback.
+- Skills-only plugins that need local execution — Vardoger's skill shells out
+  to the local `vardoger` CLI — must set
+  `extensions.com.openai.requires_local_executor: true`.
+
+Update the manifest and builder, rebuild the archive, and re-run the reviewer
+tests before retrying. Known 0.4.0 history-quality issues (host-injected text
+counted as user input; `CODEX_HOME` and `archived_sessions/` not read) are
+tracked in [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#openai-codex).
+
 ## Submission type
 
 **Skills only.** Vardoger does not submit a hosted MCP server or app. The skill
@@ -57,8 +77,11 @@ version derived from `pyproject.toml`. It contains exactly:
 - `skills/analyze/SKILL.md`; and
 - `assets/logo.png`.
 
-The overlay is required in this package because the portable manifest leaves
-OpenAI-specific listing metadata there. The builder excludes this
+The 0.4.0 archive needs the overlay because its portable manifest leaves
+OpenAI-specific listing metadata there. Current OpenAI docs instead expect that
+metadata under `extensions.com.openai` in the root `plugin.json`, with the
+overlay as a fallback; the builder has not been updated yet (see
+[Status](#status-2026-12-21)). The builder excludes this
 `submission/` directory, repository caches, and all reviewer fixtures. The
 skill has no authentication or demo-account requirement. Reviewers need
 Python 3.11+ and `vardoger` on `PATH`; install the same released version named
@@ -92,8 +115,10 @@ verified successfully. The Plugins portal nevertheless exposed only **With
 MCP** in its `Create plugin` menu, both before and after verification; the
 documented **Skills only** choice was absent. Do not create a `With MCP` draft
 for Vardoger: its MCP server is local stdio, not a public HTTPS endpoint. The
-submission is blocked on OpenAI enabling or supporting the Skills-only upload
-path for this organization.
+submission was blocked on OpenAI enabling or supporting the Skills-only upload
+path for this organization. As of 2026-12-21 the official directory documents
+a Skills-only path with explicit local-execution requirements, so the blocker
+may be lifted and a retry is planned (see [Status](#status-2026-12-21)).
 
 ## Availability
 
@@ -115,6 +140,8 @@ backend, demo credentials, or additional authentication is required.
 - Select David Strupl's verified individual developer identity.
 - Confirm the website, support, privacy, and terms URLs resolve from public
   `main`.
+- Confirm the root `plugin.json` carries the OpenAI settings under
+  `extensions.com.openai`, including `requires_local_executor: true`.
 - Run `scripts/build-codex-submission.py --check`, build the archive, and
   inspect `unzip -l dist/vardoger-codex-submission-<version>.zip` before upload.
 - Upload the deterministic plugin ZIP and provide the production logo

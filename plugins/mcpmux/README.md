@@ -8,6 +8,13 @@ the listing makes vardoger reachable from every McpMux client at once. The
 original submission was merged in
 [PR #113](https://github.com/mcpmux/mcp-servers/pull/113).
 
+As of 2026-12-21 the upstream
+`servers/io.github-dstrupl-vardoger.json` differs from the tracked
+[`vardoger.json`](./vardoger.json): upstream has a newer description and
+offers `devin` as a `VARDOGER_MCP_PLATFORM` option. An update PR that
+reconciles the two copies is planned; until then, treat upstream as the
+published state.
+
 ## What's in this folder
 
 - [`vardoger.json`](./vardoger.json) — the server definition, shaped to the

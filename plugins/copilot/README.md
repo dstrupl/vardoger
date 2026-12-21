@@ -8,6 +8,24 @@ that analyzes your conversation history and generates personalized instructions.
 - **Python 3.11+** and **pipx** — see [installation instructions](../../README.md#prerequisites) in the main README.
 - **GitHub Copilot CLI** — see the [GitHub Copilot CLI install docs](https://docs.github.com/copilot/how-tos/copilot-cli/getting-started/installing-copilot-cli).
 
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#github-copilot-cli).
+
+- **Works:** history from `<copilot-home>/session-state/<id>/events.jsonl` and
+  the legacy flat JSONL layout, instructions in
+  `~/.copilot/copilot-instructions.md` and `.github/copilot-instructions.md`,
+  and the plugin plus marketplace.
+- **Scope:** Copilot CLI only. VS Code Copilot Chat history is not read; a
+  separate `vscode` platform is planned for 0.5.0
+  ([PRD Phase 8](../../PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)).
+  The instruction files Vardoger writes are also read by VS Code's Copilot
+  harness, so the generated rules already reach VS Code.
+- **Native overlap:** high — Copilot Memory, `/chronicle improve`, and
+  Dreaming (preview). See [Why use Vardoger when Copilot has
+  Memory?](#why-use-vardoger-when-copilot-has-memory).
+
 ## Install
 
 Two paths are supported. Pick one.
@@ -52,13 +70,14 @@ The standalone `vardoger-analyze` skill is also live in
 gh skills install github/awesome-copilot vardoger-analyze
 ```
 
-Draft [`github/copilot-plugins#56`](https://github.com/github/copilot-plugins/pull/56)
-proposes Vardoger for the separate default plugin marketplace. As of
-2026-09-27 it is still a draft and conflicts with current upstream, so it is
-not an installation route yet. It will be rebased and refreshed to the current
-upstream before review, and its branch must be updated with the portable
-package now tracked here. Options A and B above remain the supported
-full-plugin paths today.
+[skills.sh](https://skills.sh/) indexes that skill as
+`github/awesome-copilot/vardoger-analyze` (33 installs as of 2026-12-21).
+
+[`github/copilot-plugins#56`](https://github.com/github/copilot-plugins/pull/56)
+proposes Vardoger for the separate default plugin marketplace. It had fallen
+into conflict with upstream again; it was rebased onto current upstream on
+2026-12-21 and is awaiting review, so it is not an installation route yet.
+Options A and B above remain the supported full-plugin paths today.
 
 ### Option C — Local marketplace (`pipx` + `vardoger setup copilot`)
 
@@ -98,7 +117,9 @@ See the [vardoger repo README](../../README.md) for the full workflow.
 ### Why use Vardoger when Copilot has Memory?
 
 [Copilot Memory](https://docs.github.com/en/copilot/concepts/agents/copilot-memory)
-can already retain repository facts and inferred or stated personal preferences.
+can already retain repository facts and inferred or stated personal preferences,
+and Copilot CLI adds `/chronicle improve` and Dreaming (preview) on top of its
+session data.
 Vardoger is complementary rather than required: it produces an explicit,
 reviewable instructions block from a user-selected local history corpus, keeps
 those instructions until the user changes them, and uses the same workflow
@@ -110,7 +131,7 @@ cross-assistant portability matters.
 
 ### Where the personalization lands
 
-- **Default — user-global scope:** writes/updates the fenced `<!-- vardoger:start --> ... <!-- vardoger:end -->` block inside `<copilot-home>/copilot-instructions.md`, which Copilot auto-loads on every CLI session.
+- **Default — user-global scope:** writes/updates the fenced `<!-- vardoger:start --> ... <!-- vardoger:end -->` block inside `<copilot-home>/copilot-instructions.md`, which Copilot auto-loads on every CLI session (VS Code's Copilot harness reads it too).
 - **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land the same fenced block inside `<project>/.github/copilot-instructions.md`. vardoger refuses to write project-scoped instructions into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). Without that check, an MCP server launched from `$HOME` would silently drop rules under `~/.github/copilot-instructions.md`, which Copilot CLI never reads as project scope. Supply a real workspace root or drop the `project_path` argument to write user-globally.
 
 ## Uninstall

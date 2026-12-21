@@ -5,8 +5,9 @@ entry that publishes `mcp/vardoger` on Docker Hub and lists vardoger in Docker
 Desktop's MCP Toolkit.
 
 Submission [PR #2949](https://github.com/docker/mcp-registry/pull/2949) remains
-open. On 2026-09-27 its branch was rebased onto current upstream and both the
-submitted and tracked entries were pinned to the peeled `0.4.0` release commit
+open and, as of 2026-12-21, is still awaiting review. On 2026-09-27 its branch
+was rebased onto current upstream and both the submitted and tracked entries
+were pinned to the peeled `0.4.0` release commit
 `f189c2a824b795c1f5985c3f4a6729f2d645e348`.
 
 ## What's in this folder
@@ -31,12 +32,17 @@ repository root. It:
 
 ### Platforms not covered by this image
 
-- **Cline** — Cline stores its task history under VS Code's `globalStorage`,
-  which lives at different host paths on macOS (`~/Library/Application Support/Code/...`),
-  Linux (`~/.config/Code/...`), and Windows (`%APPDATA%\Code\...`). vardoger's
-  Cline adapter resolves that path from `sys.platform` at runtime, which
-  inside a Linux container always reports `linux`. Users on Cline should
-  install via `pipx install vardoger` instead of the Docker image.
+- **Cline** — vardoger 0.4.0 reads only pre-v4 Cline task history under VS
+  Code's `globalStorage`, which lives at different host paths on macOS
+  (`~/Library/Application Support/Code/...`), Linux (`~/.config/Code/...`),
+  and Windows (`%APPDATA%\Code\...`). vardoger's Cline adapter resolves that
+  path from `sys.platform` at runtime, which inside a Linux container always
+  reports `linux`. Cline 4.x instead stores sessions in
+  `~/.cline/data/sessions/`, which 0.4.0 does not read in any install; support
+  is planned for 0.4.1 (see
+  [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#cline-4x)). Users on
+  pre-v4 Cline should install via `pipx install vardoger` instead of the
+  Docker image.
 
 ## Before submitting (one-time prep)
 

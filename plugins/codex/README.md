@@ -7,6 +7,24 @@ A Codex plugin that analyzes your conversation history and generates personalize
 - **Python 3.11+** and **pipx** — see [installation instructions](../../README.md#prerequisites) in the main README
 - **OpenAI Codex CLI** — [github.com/openai/codex](https://github.com/openai/codex)
 
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openai-codex).
+
+- **Works:** history from `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, rules
+  in `~/.codex/AGENTS.md` and `<project>/AGENTS.md`, and the plugin.
+- **Known issue:** text that Codex injects as "user" messages — `AGENTS.md`
+  instruction wrappers, `<environment_context>`, and Vardoger's own fenced
+  block — is counted as your input, so Vardoger can re-read its own output.
+  Filtering is planned for 0.4.1.
+- **Known gaps:** `CODEX_HOME` and `~/.codex/archived_sessions/` are not read.
+  If an `AGENTS.override.md` exists at the same level, Codex uses it instead of
+  `AGENTS.md`, so the Vardoger block there is not loaded.
+- **Manifest layout changed:** OpenAI settings now belong under
+  `extensions.com.openai` in the root `plugin.json`; `.codex-plugin/plugin.json`
+  is a fallback. The checked-in package has not been migrated yet.
+
 ## Install
 
 Two paths are supported. Pick one.
@@ -48,8 +66,11 @@ The repository package now includes both the portable Agent Plugins 1.0 root
 `.codex-plugin/plugin.json` compatibility manifest. Codex discovers the
 `skills/` directory through the portable convention, while existing custom
 marketplace and local installations can continue to use the compatibility
-overlay. Re-running the reviewer tests remains a prerequisite for official
-directory submission.
+overlay. Current OpenAI docs place OpenAI-specific settings under
+`extensions.com.openai` in the root `plugin.json` and treat
+`.codex-plugin/plugin.json` as a fallback; moving the settings there, and
+re-running the reviewer tests, are prerequisites for the official directory
+retry.
 
 ### Option B — Local marketplace (`pipx` + `vardoger setup codex`, always works)
 
@@ -130,7 +151,7 @@ durable instructions.
 
 ### Where the personalization lands
 
-- **Default — user-global scope:** writes to `~/.codex/AGENTS.md` (or appends a `<!-- vardoger -->` block to it), which Codex auto-loads on every session.
+- **Default — user-global scope:** writes to `~/.codex/AGENTS.md` (or appends a `<!-- vardoger -->` block to it), which Codex auto-loads on every session unless an `~/.codex/AGENTS.override.md` exists, in which case Codex loads that file instead. `CODEX_HOME` is not honored yet.
 - **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land `<project>/AGENTS.md`. vardoger refuses to write project-scoped instructions into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). Without that check, an MCP server launched from `$HOME` would silently drop rules into a location Codex would never load. Supply a real workspace root or drop the `project_path` argument to write user-globally.
 
 ## Uninstall

@@ -1,11 +1,11 @@
 # Privacy Policy
 
-**Last updated:** 2026-09-27
+**Last updated:** 2026-12-21
 
 This document describes how the vardoger project handles data. vardoger is a
 free, open-source, Apache-2.0–licensed plugin for AI coding assistants
-(Cursor, Claude Code, OpenAI Codex, OpenClaw, GitHub Copilot CLI, Devin,
-Windsurf, Cline). This policy applies to the
+(Grok Build (formerly Cursor), Claude Code, OpenAI Codex, OpenClaw, GitHub
+Copilot CLI, Devin, legacy Windsurf, Cline). This policy applies to the
 vardoger CLI and every plugin published under
 [github.com/dstrupl/vardoger](https://github.com/dstrupl/vardoger).
 
@@ -26,14 +26,18 @@ exception described below:
 
 | Platform     | Path read                                                             |
 | ------------ | --------------------------------------------------------------------- |
-| Cursor          | `~/.cursor/projects/<project>/agent-transcripts/*.jsonl`           |
+| Grok Build (formerly Cursor) | `~/.cursor/projects/<project>/agent-transcripts/*.jsonl` |
 | Claude Code     | `~/.claude/projects/<project>/*.jsonl`                             |
 | Codex           | `~/.codex/sessions/**/*.jsonl`                                     |
 | OpenClaw        | Legacy `~/.openclaw/agents/<agent>/sessions/*.jsonl`; current SQLite is never queried, and opt-in current history is delegated to official CLI read RPCs |
-| GitHub Copilot  | `~/.copilot/session-state/*/events.jsonl` and legacy `*.jsonl`     |
+| GitHub Copilot CLI | `~/.copilot/session-state/*/events.jsonl` and legacy `*.jsonl`  |
 | Devin Local     | Explicit ATIF exports under `~/.vardoger/imports/devin/*.json`    |
-| Windsurf        | `~/.codeium/windsurf/**/*.jsonl`                                   |
-| Cline           | VS Code `globalStorage/.../tasks/*/api_conversation_history.json`  |
+| Legacy Windsurf | `~/.codeium/windsurf/**/*.jsonl` (Cascade was removed on 2026-09-08; no new data is written there) |
+| Cline           | VS Code `globalStorage/.../tasks/*/api_conversation_history.json` (pre-4.x tasks only) |
+
+Vardoger 0.4.0 does not read Cline 4.x session storage under `~/.cline/data/`
+or VS Code Copilot Chat history. Any future reader for those locations will
+be added to this table before it ships.
 
 These files are produced by the AI assistant itself; the Devin files require
 the user to opt in with Devin CLI's `--export` flag. vardoger only reads them
@@ -59,7 +63,8 @@ vardoger writes to two locations on your machine:
    `~/.config/devin/AGENTS.md` (or the project-scoped
    `<project>/.devin/rules/vardoger.md`),
    `~/.codeium/windsurf/memories/global_rules.md` (or the project-scoped
-   `<project>/.windsurf/rules/vardoger.md`), or
+   `<project>/.windsurf/rules/vardoger.md`; 0.4.0 still writes the global
+   file, although Devin no longer reads it since Cascade was removed), or
    `<project>/.clinerules` / `<project>/.clinerules/vardoger.md`. For
    Copilot, Windsurf's global rules, and Cline's single-file mode vardoger
    only manages a section delimited by `<!-- vardoger:start -->` and
@@ -98,8 +103,9 @@ vardoger implements the "summarize each batch, then synthesize" workflow by
 calling back into the **host AI assistant** (the one the user is already
 chatting with). When you run `vardoger prepare --batch 1`, vardoger prints a
 batch of your own conversation excerpts to stdout and the host assistant —
-Claude Code, Cursor, Codex, OpenClaw, GitHub Copilot CLI, Devin, Windsurf, or
-Cline — reads them in order to produce a summary.
+Claude Code, Grok Build (formerly Cursor), Codex, OpenClaw, GitHub Copilot
+CLI, Devin, legacy Windsurf, or Cline — reads them in order to produce a
+summary.
 
 That means any model-side processing of your conversation data happens
 under the **host assistant's** privacy policy, not under vardoger's. vardoger
@@ -109,7 +115,7 @@ policies:
 
 - **Claude Code / Cowork:**
   [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)
-- **Cursor:**
+- **Grok Build (formerly Cursor):**
   [cursor.com/privacy](https://cursor.com/privacy)
 - **OpenAI Codex:**
   [openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
@@ -118,7 +124,7 @@ policies:
   [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Devin:**
   [cognition.ai/privacy-policy](https://cognition.ai/privacy-policy)
-- **Windsurf (Codeium):**
+- **Legacy Windsurf (Codeium):**
   [codeium.com/privacy-policy](https://codeium.com/privacy-policy)
 - **Cline:** refer to the Cline project's published policy.
 

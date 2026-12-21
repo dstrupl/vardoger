@@ -7,13 +7,24 @@ flow. Follow these steps exactly.
 ## What vardoger is
 
 vardoger is a **local-first** personalization tool. It reads local AI
-assistant conversation histories (Cline, Cursor, Claude Code, Codex, Copilot
-CLI, Windsurf, OpenClaw), extracts conventions and preferences, and writes a
-personalization file that the assistant auto-loads. Nothing leaves the user's
+assistant conversation histories (Cline, Grok Build (formerly Cursor), Claude
+Code, Codex, Copilot CLI, Devin Local, legacy Windsurf, OpenClaw), extracts
+conventions and preferences, and writes a personalization file that the
+assistant auto-loads. Nothing leaves the user's
 machine through a Vardoger backend: Vardoger has no hosted service or
 telemetry. History parsing, checkpoint state, and rule-file writes are local.
 Excerpts analyzed by the active Cline model follow that model provider's data
 policy.
+
+## Compatibility note (2026-12-21)
+
+Tell the user about this limitation before running an analysis. Vardoger
+0.4.0 reads only pre-v4 Cline task history from VS Code `globalStorage`. Cline
+4.x stores sessions in `~/.cline/data/sessions/<id>/<id>.messages.json`, which
+0.4.0 does not read, so on Cline 4.x the analysis finds no history. A fix is
+planned for 0.4.1. Rule writing and the MCP server work as described below.
+Details:
+[`HOST_COMPATIBILITY.md`](https://github.com/dstrupl/vardoger/blob/main/HOST_COMPATIBILITY.md#cline-4x).
 
 ## Prerequisites
 
@@ -56,7 +67,8 @@ vardoger setup cline
 This prepares Cline's documented user-global rules directory. The writer
 creates `~/Documents/Cline/Rules/vardoger.md` when the user runs
 `vardoger analyze --platform cline`. An explicit `--scope project --project
-<workspace>` instead writes `.clinerules/vardoger.md` in that project.
+<workspace>` instead writes `.clinerules/vardoger.md` in that project. Cline
+still reads `.clinerules`, although it now prefers `.cline/rules/`.
 
 ## Step 3 — Register the MCP server with Cline
 

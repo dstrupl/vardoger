@@ -1,12 +1,25 @@
 # Copilot default-marketplace refresh
 
-These artifacts refresh draft
+These artifacts refresh
 [`github/copilot-plugins#56`](https://github.com/github/copilot-plugins/pull/56)
 without copying Vardoger into the upstream repository. The marketplace entry
 continues to reference `dstrupl/vardoger:plugins/copilot`, whose package now has
 the Agent Plugins 1.0 root `plugin.json` required by current Copilot CLI.
 
-## Submitted status snapshot
+## Status (2026-12-21)
+
+PR #56 had become conflicting with upstream again. With owner authorization it
+was rebased onto current upstream on 2026-12-21 using the strategy below, and
+it is awaiting review. The 2026-09-27 snapshot that follows is kept as
+historical evidence. The standalone `vardoger-analyze` skill remains live in
+`github/awesome-copilot`, and skills.sh lists it (33 installs).
+
+The entry targets Copilot CLI only; Vardoger does not read VS Code Copilot Chat
+history (a `vscode` platform is planned for 0.5.0). Host compatibility is
+tracked in
+[`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#github-copilot-cli).
+
+## Submitted status snapshot (2026-09-27)
 
 Checked 2026-09-27:
 
@@ -87,5 +100,6 @@ copilot plugin list --json
 
 ## Remaining gate
 
-PR #56 now waits for upstream review. Rebase and revalidate only if upstream
-changes make it unmergeable or a reviewer requests changes.
+After the 2026-12-21 rebase, PR #56 waits for upstream review. Rebase and
+revalidate only if upstream changes make it unmergeable again or a reviewer
+requests changes.

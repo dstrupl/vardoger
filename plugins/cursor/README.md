@@ -1,23 +1,53 @@
-# vardoger — Cursor Plugin
+# vardoger — Grok Build (formerly Cursor) Plugin
 
-Exposes vardoger as an MCP server that Cursor's agent can invoke to personalize your assistant.
+Exposes vardoger as an MCP server that the Grok Build (formerly Cursor) agent
+can invoke to personalize your assistant.
+
+Cursor was renamed **Grok Build** on 2026-11-30
+([announcement](https://grok.com/news/cursor-is-now-grok-build)); its docs moved
+to [docs.grok.com/build](https://docs.grok.com/build/). The on-disk paths
+Vardoger uses (`~/.cursor/projects/*/agent-transcripts`, `.cursor/rules/*.mdc`,
+`~/.cursor/mcp.json`) are unchanged, and the platform slug stays `cursor`.
+The rest of this page says "Cursor" where it refers to those paths or to the
+existing plugin package.
+
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#grok-build-formerly-cursor).
+
+- **Works:** history from `~/.cursor/projects/<slug>/agent-transcripts/`,
+  project rules in `.cursor/rules/vardoger.mdc` (`alwaysApply: true`), the MCP
+  server in `~/.cursor/mcp.json`, and both plugin manifests.
+- **Known issue:** subagent transcripts under
+  `agent-transcripts/<parent>/subagents/*.jsonl` are counted as separate user
+  conversations, which skews analysis. A fix is planned for 0.4.1.
+- **Not covered yet:** the new `grok` terminal app (`$GROK_HOME`, default
+  `~/.grok`). It reads `.grok/rules`, and also `.cursor/rules` and
+  `.claude/rules`, so project rules written here may reach it, but its history
+  is not read. Coverage is planned for 0.5.0
+  ([PRD Phase 8](../../PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)).
+- **Marketplace:** the listing is still missing; see below.
 
 ## Prerequisites
 
-- **Cursor** — [cursor.com](https://www.cursor.com/)
+- **Grok Build (formerly Cursor)** — [docs.grok.com/build](https://docs.grok.com/build/)
 - One of:
   - **[uv](https://docs.astral.sh/uv/getting-started/installation/)** (recommended, used by the shipped `mcp.json`) — vardoger is fetched on demand via `uvx vardoger mcp`.
   - **[pipx](https://pipx.pypa.io/stable/installation/)** — for installs that pre-stage the CLI (see the fallback below).
 - **Python 3.11+** — both `uv` and `pipx` will fetch a compatible Python if one is not already installed; see the [main README prerequisites](../../README.md#prerequisites) for manual installs.
 
-## Cursor Marketplace status
+## Grok Build Marketplace status
 
-The former [Vardoger marketplace route](https://cursor.com/marketplace/vardoger)
-currently reports **Marketplace Plugin Not Found**. Until the refreshed package
-is re-submitted and visible again, use the direct setup or local-development
-path below.
+The marketplace is now called the **Grok Build Marketplace** but still lives at
+`cursor.com/marketplace`. The former
+[Vardoger marketplace route](https://cursor.com/marketplace/vardoger) still
+reports **Marketplace Plugin Not Found**. A recovery submission made on
+2026-09-27 was acknowledged but has had no reply for about three months; the
+next step is a support follow-up rather than a duplicate submission. Until the
+listing is visible again, use the direct setup or local-development path below.
 
-The source package is ready for that re-submission: it includes an Agent
+The source package is ready for review: it includes an Agent
 Plugins 1.0 root [`plugin.json`](./plugin.json) and a schema-valid
 [`mcp.json`](./mcp.json) with an explicit `stdio` transport. The existing
 `.cursor-plugin/plugin.json` remains available for legacy Cursor installs.
@@ -66,7 +96,7 @@ The agent will call the `vardoger_personalize` tool, which returns step-by-step 
 
 vardoger analyses your *global* Cursor conversation history, so the output it produces is user-level (applies to every workspace), not project-level. Delivery defaults reflect that:
 
-Cursor's [current rules contract](https://cursor.com/docs/rules) requires
+Cursor's [current rules contract](https://docs.grok.com/build/agents-window/rules.md) requires
 project rules to use the `.mdc` extension and YAML frontmatter; plain `.md`
 files in `.cursor/rules/` are ignored.
 
