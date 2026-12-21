@@ -78,6 +78,10 @@
             {
               "value": "pi",
               "label": "Pi"
+            },
+            {
+              "value": "vscode",
+              "label": "GitHub Copilot in VS Code"
             }
           ]
         }

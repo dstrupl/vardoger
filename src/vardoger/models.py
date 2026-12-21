@@ -13,9 +13,15 @@ Organised by domain:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Any, Literal, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    Field,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
+    WrapValidator,
+)
 
 # ---------------------------------------------------------------------------
 # Group 0: Personalization output (confidence-scored rules)
@@ -475,12 +481,122 @@ class PiSessionEntry(BaseModel, extra="ignore"):
     message: PiMessage | None = None
 
 
+def _drop_invalid_items(value: object, handler: ValidatorFunctionWrapHandler) -> list[Any]:
+    """Validate list items one by one, dropping items that do not fit the schema.
+
+    VS Code's chat schema grows new response-part and request shapes between
+    releases; one unexpected item must not discard a whole session.
+    """
+    if not isinstance(value, list):
+        return []
+    items: list[Any] = []
+    for item in value:
+        try:
+            items.extend(handler([item]))
+        except ValidationError:
+            continue
+    return items
+
+
+_ItemT = TypeVar("_ItemT")
+
+LenientList = Annotated[list[_ItemT], WrapValidator(_drop_invalid_items)]
+
+
+class VSCodeMarkdownString(BaseModel, extra="ignore"):
+    """VS Code ``IMarkdownString``; only the markdown source is used."""
+
+    value: str = ""
+
+
+class VSCodeInlineReference(BaseModel, extra="ignore"):
+    """Target of an ``inlineReference`` response part (a symbol or a URI)."""
+
+    name: str | None = None
+    path: str | None = None
+    fsPath: str | None = None
+
+
+class VSCodeResponsePart(BaseModel, extra="ignore"):
+    """One serialized part of a VS Code chat response.
+
+    Plain markdown is stored as a bare ``IMarkdownString`` without ``kind``;
+    other parts (tool invocations, edits, code-block URIs, ...) carry a
+    ``kind`` discriminator.
+    """
+
+    kind: str | None = None
+    value: str | None = None
+    content: VSCodeMarkdownString | None = None
+    inlineReference: VSCodeInlineReference | None = None
+
+
+class VSCodeChatMessage(BaseModel, extra="ignore"):
+    """The parsed user prompt of a VS Code chat request."""
+
+    text: str = ""
+
+
+class VSCodeChatRequest(BaseModel, extra="ignore"):
+    """One request/response turn of a VS Code chat session (schema version 3)."""
+
+    requestId: str | None = None
+    message: VSCodeChatMessage | str = Field(default_factory=VSCodeChatMessage)
+    response: LenientList[VSCodeResponsePart] = []
+    timestamp: float | None = None
+    modelId: str | None = None
+
+
+class VSCodeChatSession(BaseModel, extra="ignore"):
+    """A VS Code chat session file, a replayed ``.jsonl`` log, or a chat export.
+
+    Exports written by "Chat: Export Chat..." contain ``requests`` but no
+    ``sessionId`` or dates.
+    """
+
+    version: int | None = None
+    sessionId: str | None = None
+    creationDate: float | None = None
+    lastMessageDate: float | None = None
+    requests: LenientList[VSCodeChatRequest] = []
+
+
+class VSCodeMutationEntry(BaseModel, extra="ignore"):
+    """One line of a VS Code ``chatSessions/*.jsonl`` append-only mutation log.
+
+    ``kind`` is 0 (initial snapshot in ``v``), 1 (set ``v`` at path ``k``),
+    2 (push items ``v`` onto the array at ``k`` after truncating it to ``i``
+    when given), or 3 (delete the property at ``k``).
+    """
+
+    kind: int
+    k: list[str | int] = []
+    v: Any = None
+    i: int | None = None
+
+
+class VSCodeWorkspace(BaseModel, extra="ignore"):
+    """``workspaceStorage/<hash>/workspace.json``: the folder or workspace URI."""
+
+    folder: str | None = None
+    workspace: str | None = None
+
+
 # ---------------------------------------------------------------------------
 # Group 3: Setup / config models
 # ---------------------------------------------------------------------------
 
 
 class McpServerConfig(BaseModel, extra="allow"):
+    command: str
+    args: list[str] = []
+    env: dict[str, str] = {}
+
+
+class VSCodeMcpServerDefinition(BaseModel):
+    """Server definition accepted by VS Code's ``code --add-mcp <json>`` CLI."""
+
+    name: str
     command: str
     args: list[str] = []
     env: dict[str, str] = {}

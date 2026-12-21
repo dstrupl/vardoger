@@ -179,6 +179,29 @@ def test_setup_copilot_honors_copilot_home(
     assert str(instructions) in capsys.readouterr().out
 
 
+def test_setup_vscode_installs_skill_in_copilot_home(
+    fake_home: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    copilot_home = tmp_path / "custom-copilot"
+    monkeypatch.setenv("COPILOT_HOME", str(copilot_home))
+
+    main(["setup", "vscode"])
+
+    skill = copilot_home / "skills" / "vardoger-analyze" / "SKILL.md"
+    assert skill.read_text(encoding="utf-8") == _render_skill("vscode")
+    assert (fake_home / ".vardoger" / "imports" / "vscode").is_dir()
+    assert not (fake_home / ".copilot").exists()
+    out = capsys.readouterr().out
+    assert (
+        '  code --add-mcp \'{"name":"vardoger","command":"vardoger","args":["mcp"],'
+        '"env":{"VARDOGER_MCP_PLATFORM":"vscode"}}\'\n'
+    ) in out
+    assert "`--platform copilot`" in out
+
+
 def test_setup_windsurf_warns_and_sets_up_devin(
     fake_home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -311,6 +334,7 @@ def test_setup_pi_honors_agent_dir_override(
         ("cline", (".cline", "skills", "vardoger-analyze", "SKILL.md")),
         ("devin", (".config", "devin", "skills", "analyze", "SKILL.md")),
         ("pi", (".pi", "agent", "skills", "vardoger-analyze", "SKILL.md")),
+        ("vscode", (".copilot", "skills", "vardoger-analyze", "SKILL.md")),
     ],
 )
 def test_setup_skill_has_valid_frontmatter(
@@ -330,7 +354,9 @@ def test_setup_skill_has_valid_frontmatter(
     closing_idx = lines.index("---", 1)
     frontmatter = "\n".join(lines[1:closing_idx])
 
-    expected_skill_name = "vardoger-analyze" if platform in {"cline", "pi"} else "analyze"
+    expected_skill_name = (
+        "vardoger-analyze" if platform in {"cline", "pi", "vscode"} else "analyze"
+    )
     assert f"name: {expected_skill_name}" in frontmatter
     assert "description:" in frontmatter
     assert "personalize" in frontmatter
@@ -378,6 +404,7 @@ def test_status_default_covers_all_platforms(
         "cline",
         "devin",
         "pi",
+        "vscode",
     ):
         assert platform in out
     assert out.count("never generated") >= 9
@@ -509,6 +536,44 @@ def test_copilot_checkpoint_uses_copilot_home(
     _save_checkpoint(store, [conversation], "copilot")
 
     assert store.get_checkpoint("copilot", "session/events.jsonl") is not None
+
+
+def test_vscode_checkpoint_resolves_absolute_keys(
+    fake_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vardoger.history.vscode import read_vscode_history
+
+    user_dir = tmp_path / "vscode-user"
+    sessions = user_dir / "workspaceStorage" / "hash" / "chatSessions"
+    sessions.mkdir(parents=True)
+    session = sessions / "s.jsonl"
+    session.write_text(
+        '{"kind":0,"v":{"version":3,"sessionId":"s","requests":'
+        '[{"message":{"text":"Hi"},"response":[]}]}}\n'
+    )
+    monkeypatch.setenv("VARDOGER_VSCODE_USER_DIRS", str(user_dir))
+    store = CheckpointStore(state_dir=tmp_path / "state")
+
+    _save_checkpoint(store, read_vscode_history(), "vscode")
+
+    assert store.get_checkpoint("vscode", str(session)) is not None
+    assert store.is_changed("vscode", str(session), session) is False
+
+
+def test_analyze_vscode_writes_shared_copilot_block(
+    fake_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    make_conversations,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(
+        "vardoger.history.vscode.read_vscode_history",
+        lambda **_: make_conversations(),
+    )
+    main(["analyze", "--platform", "vscode", "--full"])
+    rules = fake_home / ".copilot" / "copilot-instructions.md"
+    assert "<!-- vardoger:start -->" in rules.read_text()
+    assert f"wrote personalization to {rules}" in capsys.readouterr().out
 
 
 def test_analyze_writes_windsurf_personalization(
@@ -916,6 +981,7 @@ def test_compare_all_json_lists_every_platform(
         "cline",
         "devin",
         "pi",
+        "vscode",
     }
 
 

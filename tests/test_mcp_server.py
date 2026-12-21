@@ -594,6 +594,21 @@ def test_devin_personalize_uses_native_global_rules_not_cursor_user_rules(
     assert "Cursor's **User Rules**" not in text
 
 
+def test_vscode_write_targets_shared_copilot_instructions(fake_home: Path) -> None:
+    result = mcp_server.vardoger_write("- prefer small diffs\n", platform="vscode")
+
+    instructions = fake_home / ".copilot" / "copilot-instructions.md"
+    assert result == f"vardoger: wrote personalization to {instructions}"
+    assert "prefer small diffs" in instructions.read_text(encoding="utf-8")
+
+
+def test_vscode_personalize_uses_native_global_rules(fake_home: Path) -> None:
+    text = mcp_server.vardoger_personalize(platform="vscode")
+
+    assert "GitHub Copilot in VS Code" in text
+    assert 'vardoger_write(platform="vscode", scope="global"' in text
+
+
 def test_vardoger_prepare_reads_selected_platform_history(
     fake_home: Path,
     monkeypatch: pytest.MonkeyPatch,

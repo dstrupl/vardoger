@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from vardoger.config import (
     CopilotConfig,
     OpenClawConfig,
     PiConfig,
+    VSCodeConfig,
 )
 
 
@@ -25,6 +27,7 @@ def test_copilot_config_defaults_to_dot_copilot(fake_home: Path) -> None:
     assert config.home == fake_home / ".copilot"
     assert config.session_state_dir == fake_home / ".copilot" / "session-state"
     assert config.instructions_path == fake_home / ".copilot" / "copilot-instructions.md"
+    assert config.skills_dir == fake_home / ".copilot" / "skills"
 
 
 def test_copilot_home_replaces_complete_default_root(tmp_path: Path) -> None:
@@ -197,3 +200,34 @@ def test_pi_session_dir_env_takes_precedence_over_settings(tmp_path: Path) -> No
     )
 
     assert config == PiConfig(agent_dir=root, sessions_dir=tmp_path / "from-env")
+
+
+def test_vscode_config_defaults_per_operating_system(fake_home: Path) -> None:
+    def user_dirs(base: Path) -> tuple[Path, ...]:
+        return (base / "Code" / "User", base / "Code - Insiders" / "User")
+
+    imports = fake_home / ".vardoger" / "imports" / "vscode"
+    assert [
+        VSCodeConfig.from_env({}, platform="darwin"),
+        VSCodeConfig.from_env({}, platform="linux"),
+        VSCodeConfig.from_env({"XDG_CONFIG_HOME": "/xdg"}, platform="linux"),
+        VSCodeConfig.from_env({}, platform="win32"),
+        VSCodeConfig.from_env({"APPDATA": "/appdata"}, platform="win32"),
+    ] == [
+        VSCodeConfig(user_dirs(fake_home / "Library" / "Application Support"), imports),
+        VSCodeConfig(user_dirs(fake_home / ".config"), imports),
+        VSCodeConfig(user_dirs(Path("/xdg")), imports),
+        VSCodeConfig(user_dirs(fake_home / "AppData" / "Roaming"), imports),
+        VSCodeConfig(user_dirs(Path("/appdata")), imports),
+    ]
+
+
+def test_vscode_user_dirs_override_replaces_defaults(fake_home: Path) -> None:
+    configured = os.pathsep.join(["/a/User", " ", "~/b/User"])
+
+    config = VSCodeConfig.from_env({"VARDOGER_VSCODE_USER_DIRS": configured}, platform="darwin")
+
+    assert config == VSCodeConfig(
+        user_dirs=(Path("/a/User"), fake_home / "b" / "User"),
+        import_dir=fake_home / ".vardoger" / "imports" / "vscode",
+    )

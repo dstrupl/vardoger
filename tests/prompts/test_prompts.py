@@ -55,6 +55,14 @@ def test_devin_skill_explains_opt_in_atif_exports() -> None:
     assert "--export ~/.vardoger/imports/devin/" in text
 
 
+def test_vscode_skill_points_copilot_harness_users_to_copilot_platform() -> None:
+    text = analyze_skill_body("vscode", "GitHub Copilot in VS Code")
+
+    assert "`--platform copilot`" in text
+    assert "~/.vardoger/imports/vscode/" in text
+    assert "vardoger prepare --platform vscode" in text
+
+
 def test_load_nonexistent_prompt():
     with pytest.raises(FileNotFoundError):
         load_prompt("nonexistent_prompt_name")

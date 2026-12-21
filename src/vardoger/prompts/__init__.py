@@ -54,6 +54,9 @@ def analyze_skill_body(platform_slug: str, platform_name: str) -> str:
     if platform_slug == "devin":
         export_note = load_prompt("devin_history_export")
         return f"{export_note}\n\n{body}"
+    if platform_slug == "vscode":
+        sources_note = load_prompt("vscode_history_compatibility")
+        return f"{sources_note}\n\n{body}"
     return body
 
 

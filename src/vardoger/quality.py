@@ -243,6 +243,12 @@ def _pi_history() -> list[Conversation]:
     return read_pi_history()
 
 
+def _vscode_history() -> list[Conversation]:
+    from vardoger.history.vscode import read_vscode_history
+
+    return read_vscode_history()
+
+
 _HISTORY_DISPATCH = {
     "cursor": _cursor_history,
     "claude-code": _claude_code_history,
@@ -253,6 +259,7 @@ _HISTORY_DISPATCH = {
     "cline": _cline_history,
     "devin": _devin_history,
     "pi": _pi_history,
+    "vscode": _vscode_history,
 }
 
 
@@ -274,6 +281,7 @@ _PLATFORM_STATE_KEY = {
     "cline": "cline",
     "devin": "devin",
     "pi": "pi",
+    "vscode": "vscode",
 }
 
 

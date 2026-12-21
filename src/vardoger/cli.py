@@ -42,6 +42,7 @@ from vardoger.writers.cursor import clear_cursor_rules, write_cursor_rules
 from vardoger.writers.devin import clear_devin_rules, write_devin_rules
 from vardoger.writers.openclaw import clear_openclaw_rules, write_openclaw_rules
 from vardoger.writers.pi import clear_pi_rules, write_pi_rules
+from vardoger.writers.vscode import clear_vscode_rules, write_vscode_rules
 from vardoger.writers.windsurf import clear_windsurf_rules, write_windsurf_rules
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,7 @@ PLATFORM_KEY = {
     "cline": "cline",
     "devin": "devin",
     "pi": "pi",
+    "vscode": "vscode",
 }
 
 PLATFORM_CHOICES = [
@@ -68,6 +70,7 @@ PLATFORM_CHOICES = [
     "cline",
     "devin",
     "pi",
+    "vscode",
 ]
 
 
@@ -151,6 +154,12 @@ def _pi_reader(file_filter: _FileFilter | None = None) -> list[Conversation]:
     return read_pi_history(file_filter=file_filter)
 
 
+def _vscode_reader(file_filter: _FileFilter | None = None) -> list[Conversation]:
+    from vardoger.history.vscode import read_vscode_history
+
+    return read_vscode_history(file_filter=file_filter)
+
+
 _HISTORY_DISPATCH: dict[str, Callable[..., list[Conversation]]] = {
     "cursor": _cursor_reader,
     "claude-code": _claude_code_reader,
@@ -161,6 +170,7 @@ _HISTORY_DISPATCH: dict[str, Callable[..., list[Conversation]]] = {
     "cline": _cline_reader,
     "devin": _devin_reader,
     "pi": _pi_reader,
+    "vscode": _vscode_reader,
 }
 
 
@@ -226,6 +236,9 @@ _WRITE_DISPATCH: dict[str, Callable[..., Path]] = {
     "pi": lambda content, scope, project_path: write_pi_rules(
         content, scope=scope, project_path=project_path
     ),
+    "vscode": lambda content, scope, project_path: write_vscode_rules(
+        content, scope=scope, project_path=project_path
+    ),
 }
 
 _CLEAR_DISPATCH: dict[str, Callable[..., bool]] = {
@@ -246,6 +259,9 @@ _CLEAR_DISPATCH: dict[str, Callable[..., bool]] = {
     "cline": lambda scope, project_path: clear_cline_rules(scope=scope, project_path=project_path),
     "devin": lambda scope, project_path: clear_devin_rules(scope=scope, project_path=project_path),
     "pi": lambda scope, project_path: clear_pi_rules(scope=scope, project_path=project_path),
+    "vscode": lambda scope, project_path: clear_vscode_rules(
+        scope=scope, project_path=project_path
+    ),
 }
 
 
@@ -290,13 +306,18 @@ def _get_reader_base(platform: str) -> Path:
 def _source_resolver(platform: str) -> Callable[[str], Path]:
     """Return a callable mapping a conversation ``source_path`` to its file.
 
-    Cline reads several independent roots, so its relative paths carry a
-    source prefix that only the adapter can resolve.
+    Cline and VS Code read several independent roots, so their keys
+    (source-prefixed relative paths and absolute paths, respectively) are
+    resolved by the adapter.
     """
     if platform == "cline":
         from vardoger.history.cline import resolve_cline_file
 
         return resolve_cline_file
+    if platform == "vscode":
+        from vardoger.history.vscode import resolve_vscode_file
+
+        return resolve_vscode_file
     reader_base = _get_reader_base(platform)
     return lambda rel_path: reader_base / rel_path
 
@@ -321,37 +342,23 @@ def _save_checkpoint(
 
 
 def _run_setup(args: argparse.Namespace) -> None:
-    from vardoger.setup import (
-        setup_claude_code,
-        setup_cline,
-        setup_codex,
-        setup_copilot,
-        setup_cursor,
-        setup_devin,
-        setup_openclaw,
-        setup_pi,
-        setup_windsurf,
-    )
+    from vardoger import setup
 
-    platform = args.platform
-    if platform == "cursor":
-        setup_cursor()
-    elif platform == "claude-code":
-        setup_claude_code()
-    elif platform == "codex":
-        setup_codex()
-    elif platform == "openclaw":
-        setup_openclaw()
-    elif platform == "copilot":
-        setup_copilot()
-    elif platform == "windsurf":
-        setup_windsurf()
-    elif platform == "cline":
-        setup_cline()
-    elif platform == "devin":
-        setup_devin()
-    elif platform == "pi":
-        setup_pi()
+    handlers: dict[str, Callable[[], None]] = {
+        "cursor": setup.setup_cursor,
+        "claude-code": setup.setup_claude_code,
+        "codex": setup.setup_codex,
+        "openclaw": setup.setup_openclaw,
+        "copilot": setup.setup_copilot,
+        "windsurf": setup.setup_windsurf,
+        "cline": setup.setup_cline,
+        "devin": setup.setup_devin,
+        "pi": setup.setup_pi,
+        "vscode": setup.setup_vscode,
+    }
+    handler = handlers.get(args.platform)
+    if handler is not None:
+        handler()
 
 
 # -- status --
