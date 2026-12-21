@@ -984,10 +984,9 @@ Grok Build (formerly Cursor; CLI slug `cursor`):
             (subagents/*.jsonl under a parent transcript: skipped since 0.4.1)
   History:  ~/.cursor/chats/<hash>/<uuid>/store.db (not read)
   Output:   <project>/.cursor/rules/vardoger.mdc
-  Plugin:   Grok Build Marketplace (cursor.com/marketplace) or
-            ~/.cursor/mcp.json (MCP server)
+  Setup:    vardoger setup cursor → ~/.cursor/mcp.json (MCP server)
 
-grok terminal app (planned, 0.5.0):
+grok terminal app (deferred pending local verification):
   History:  $GROK_HOME (default ~/.grok) — format undocumented (planned)
   Output:   ~/.grok global rules or <project>/.grok/rules/*.md (planned)
 
@@ -1053,7 +1052,7 @@ Cline ($CLINE_DIR, $CLINE_DATA_DIR, $CLINE_SESSION_DATA_DIR honored since 0.4.1)
             <project>/.clinerules/vardoger.md (if a legacy .clinerules directory exists)
             <project>/.clinerules (fenced section, if a legacy .clinerules file exists)
   Skill:    ~/.cline/skills/vardoger-analyze/SKILL.md (since 0.4.1)
-  Plugin:   Cline MCP Marketplace — install guide at plugins/cline/llms-install.md
+  Setup:    vardoger setup cline — install guide at plugins/cline/llms-install.md
 
 Included in 0.5.0:
   Pi:                 ~/.pi/agent/sessions/**/*.jsonl; ~/.pi/agent/AGENTS.md
