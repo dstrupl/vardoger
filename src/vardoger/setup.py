@@ -3,7 +3,7 @@
 """Platform setup for vardoger.
 
 Handles post-install registration for each supported platform:
-  - Cursor: registers MCP server in ~/.cursor/mcp.json
+  - Grok Build (formerly Cursor): registers MCP server in ~/.cursor/mcp.json
   - Claude Code: creates plugin directory and prints activation command
   - Codex: creates plugin directory and registers in marketplace.json
   - OpenClaw: installs analysis skill to ~/.openclaw/skills/vardoger/
@@ -160,7 +160,7 @@ def setup_cursor() -> None:
 
     print(f"Registered vardoger MCP server in {mcp_config_path}")
     print("Project personalizations use `.cursor/rules/vardoger.mdc`.")
-    print("Restart Cursor to activate.")
+    print("Restart Grok Build (formerly Cursor) to activate.")
     print()
     _print_getting_started()
 

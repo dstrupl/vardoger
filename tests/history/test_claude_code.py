@@ -6,7 +6,10 @@ import json
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from vardoger.history.claude_code import discover_claude_code_files, read_claude_code_history
+from vardoger.history.models import Conversation, Message
 
 
 def _write_session(base: Path, project_name: str, session_id: str, lines: list[dict]) -> None:
@@ -145,3 +148,95 @@ def test_filters_non_message_types():
 def test_missing_directory():
     convos = read_claude_code_history(claude_dir=Path("/nonexistent"))
     assert convos == []
+
+
+def _realistic_assistant_line(text: str) -> dict:
+    """An assistant line shaped like current Claude Code output."""
+    return {
+        "type": "assistant",
+        "uuid": "a-1",
+        "sessionId": "abc-123",
+        "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-5-5",
+            "content": [
+                {"type": "thinking", "thinking": "private reasoning", "signature": "sig"},
+                {"type": "text", "text": text},
+                {"type": "tool_use", "id": "tu_1", "name": "Bash", "input": {"cmd": "ls"}},
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": None,
+            "container": None,
+            "usage": {"input_tokens": 10, "output_tokens": 5, "server_tool_use": {"web": 0}},
+        },
+    }
+
+
+def _user_line(text: str, **extra: object) -> dict:
+    return {
+        "type": "user",
+        "sessionId": "abc-123",
+        "message": {"role": "user", "content": text},
+        **extra,
+    }
+
+
+def test_reads_realistic_assistant_lines(tmp_path: Path) -> None:
+    _write_session(
+        tmp_path,
+        "-Users-test-proj",
+        "abc-123",
+        [_user_line("Please refactor this"), _realistic_assistant_line("Done refactoring")],
+    )
+
+    assert read_claude_code_history(claude_dir=tmp_path) == [
+        Conversation(
+            messages=[
+                Message(role="user", content="Please refactor this"),
+                Message(role="assistant", content="Done refactoring"),
+            ],
+            platform="claude_code",
+            project="-Users-test-proj",
+            session_id="abc-123",
+            source_path="-Users-test-proj/abc-123.jsonl",
+        )
+    ]
+
+
+def test_skips_host_injected_user_turns(tmp_path: Path) -> None:
+    _write_session(
+        tmp_path,
+        "-Users-test-proj",
+        "abc-123",
+        [
+            _user_line("<system-reminder>Remember the plan</system-reminder>"),
+            _user_line("<task-notification>Task finished</task-notification>"),
+            _user_line("Base directory for this skill: /tmp/skill"),
+            _user_line("This session is being continued from a previous conversation."),
+            _user_line("[Request interrupted by user]"),
+            _user_line("meta line", isMeta=True),
+            _user_line("summary", isCompactSummary=True),
+            _user_line("# Rules\n<!-- vardoger:start -->\nold\n<!-- vardoger:end -->"),
+            _user_line("Real question"),
+            _realistic_assistant_line("Real answer"),
+        ],
+    )
+
+    [conversation] = read_claude_code_history(claude_dir=tmp_path)
+
+    assert conversation.messages == [
+        Message(role="user", content="Real question"),
+        Message(role="assistant", content="Real answer"),
+    ]
+
+
+def test_defaults_to_claude_config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config_dir = tmp_path / "claude-config"
+    _write_session(config_dir / "projects", "proj", "s-1", [_user_line("Hi")])
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
+
+    assert discover_claude_code_files() == [
+        (config_dir / "projects" / "proj" / "s-1.jsonl", "proj/s-1.jsonl")
+    ]

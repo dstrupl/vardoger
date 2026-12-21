@@ -4,6 +4,9 @@
 
 Codex reads global instructions from:
   ~/.codex/AGENTS.md
+(``CODEX_HOME`` replaces ``~/.codex``.) When ``AGENTS.override.md`` exists in
+the same directory, Codex reads it instead of ``AGENTS.md``; Vardoger warns
+because its block would then be ignored.
 
 vardoger manages a fenced section delimited by HTML comments so it can
 be idempotently updated without disturbing user-authored content.
@@ -15,6 +18,7 @@ import logging
 import re
 from pathlib import Path
 
+from vardoger.config import CodexConfig
 from vardoger.writers._projects import ensure_project
 
 logger = logging.getLogger(__name__)
@@ -37,8 +41,7 @@ def _agents_path(scope: str, project_path: Path | None) -> Path:
     if scope == "project":
         base = project_path or Path.cwd()
         return base / "AGENTS.md"
-    codex_dir = Path.home() / ".codex"
-    return codex_dir / "AGENTS.md"
+    return CodexConfig.from_env().agents_path
 
 
 def write_codex_rules(
@@ -78,6 +81,14 @@ def write_codex_rules(
     output_path.write_text(updated, encoding="utf-8")
 
     logger.info("Wrote Codex rules to %s", output_path)
+    override_path = output_path.with_name("AGENTS.override.md")
+    if override_path.is_file():
+        logger.warning(
+            "%s exists, so Codex ignores %s and the Vardoger section will not load. "
+            "Move the Vardoger section into the override file or remove the override.",
+            override_path,
+            output_path,
+        )
     return output_path
 
 

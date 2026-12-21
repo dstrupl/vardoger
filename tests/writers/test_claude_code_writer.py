@@ -101,3 +101,13 @@ def test_find_project_root_detects_markers(tmp_path: Path) -> None:
     nested = project / "a" / "b"
     nested.mkdir(parents=True)
     assert find_project_root(nested) == project.resolve()
+
+
+def test_global_scope_follows_claude_config_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude-config"))
+
+    path = write_claude_code_rules("global rules")
+
+    assert path == tmp_path / "claude-config" / "rules" / "vardoger.md"

@@ -138,3 +138,17 @@ def test_find_project_root_detects_agents_md(tmp_path: Path) -> None:
     nested = project / "a" / "b"
     nested.mkdir(parents=True)
     assert find_project_root(nested) == project.resolve()
+
+
+def test_global_scope_follows_codex_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    (codex_home / "AGENTS.override.md").write_text("override\n")
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+
+    path = write_codex_rules("global rules")
+
+    assert path == codex_home / "AGENTS.md"
+    assert "AGENTS.override.md exists" in caplog.text

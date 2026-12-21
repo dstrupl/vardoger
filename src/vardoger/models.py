@@ -173,14 +173,28 @@ class ContentBlock(BaseModel, extra="ignore"):
     text: str = ""
 
 
+class TranscriptMessage(BaseModel, extra="ignore"):
+    """The ``message`` object of a Cursor or Claude Code transcript line.
+
+    Only ``role`` and ``content`` are consumed. Every other key (``usage``,
+    ``stop_reason``, ``stop_sequence``, ``container``, ``model``, ...) is
+    ignored so new or nullable host fields never invalidate the whole line.
+    """
+
+    role: str = ""
+    content: list[ContentBlock | str] | str = []
+
+
 class CursorEntry(BaseModel, extra="ignore"):
     role: str = ""
-    message: dict[str, list[ContentBlock | str] | str] = {}
+    message: TranscriptMessage = TranscriptMessage()
 
 
 class ClaudeCodeEntry(BaseModel, extra="ignore"):
     type: str = ""
-    message: dict[str, list[ContentBlock | str] | str] = {}
+    message: TranscriptMessage | None = None
+    isMeta: bool = False
+    isCompactSummary: bool = False
 
 
 class CodexPayload(BaseModel, extra="ignore"):
@@ -188,6 +202,7 @@ class CodexPayload(BaseModel, extra="ignore"):
 
     id: str | None = None
     session_id: str | None = None
+    cwd: str | None = None
     type: str = ""
     role: str = ""
     content: list[ContentBlock | str] | str = []

@@ -72,7 +72,7 @@ PLATFORM_CHOICES: tuple[str, ...] = (
 )
 
 PLATFORM_LABELS: dict[str, str] = {
-    "cursor": "Cursor",
+    "cursor": "Grok Build (formerly Cursor)",
     "claude-code": "Claude Code",
     "codex": "Codex",
     "openclaw": "OpenClaw",
