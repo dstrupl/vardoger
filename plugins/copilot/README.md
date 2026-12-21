@@ -28,18 +28,17 @@ Audited against released Vardoger 0.4.0; full findings are in
 
 Two paths are supported. Pick one.
 
-### Option A — Register the vardoger marketplace (recommended)
+### Option A — Register a local checkout as a marketplace (recommended)
 
 ```bash
-copilot plugin marketplace add dstrupl/vardoger:plugins/copilot
+git clone https://github.com/dstrupl/vardoger.git
+copilot plugin marketplace add ./vardoger/plugins/copilot
 copilot plugin install vardoger@vardoger
 pipx install vardoger   # installs the `vardoger` CLI the plugin shells out to
 ```
 
-Copilot will fetch `plugins/copilot/` from the vardoger repo, recognise the
-`marketplace.json` at its root, and offer the bundled `vardoger` plugin for
-install. Re-run `copilot plugin marketplace update vardoger` later to pick
-up new releases.
+Copilot reads `marketplace.json` and the plugin from the local checkout. To
+refresh the plugin, update that checkout and restart Copilot.
 
 The package includes an Agent Plugins 1.0 root [`plugin.json`](./plugin.json),
 so Copilot discovers `skills/analyze/SKILL.md` from the standard fixed
@@ -48,8 +47,8 @@ for compatibility with older Copilot CLI releases and the current marketplace.
 
 ### Option B — Install directly from the Git subdirectory
 
-If you would rather skip the marketplace registration step and install the
-plugin in a single command:
+Copilot still supports direct installs from a Git subdirectory and marks
+that install method as deprecated:
 
 ```bash
 copilot plugin install dstrupl/vardoger:plugins/copilot

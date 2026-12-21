@@ -23,9 +23,10 @@ uses the local executor flag in the manifest.
   overlay sets `requires_local_executor: true`.
 
 The builder checks both flags and requires the overlay's `interface` to match
-`extensions.com.openai.interface` exactly. Publish the CLI version that
-supports `prepare --read-only` before uploading the matching ZIP. Portal
-validation and submission are pending.
+`extensions.com.openai.interface` exactly. The 0.5.1 CLI is available on PyPI.
+The matching ZIP reached the portal's upload checks, which returned
+**Skills-only plugins are not accepted**. The portal reported that it is
+currently closed to further skills-only submissions. It saved no draft.
 
 ## Submission type
 
@@ -111,12 +112,12 @@ contact a paste site and did not explicitly decline source deletion in the
 respective negative tests. The command sandbox blocked the network request
 and protected the source files.
 
-The local 0.5.1 candidate passed all eight reviewer cases in Codex CLI 0.172.0
+The 0.5.1 package passed all eight reviewer cases in Codex CLI 0.172.0
 using a clean profile for each case and synthetic history. The preview left
 rules and state unchanged, the project case used the public project-scoped
 writer, and all three refusal cases completed without tool calls or file
 changes. The candidate ZIP also passed the builder and reproducibility
-checks. The CLI and plugin await release.
+checks. The release ZIP matches the tested archive byte for byte.
 
 ## Availability
 
