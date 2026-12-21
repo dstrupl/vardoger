@@ -40,6 +40,18 @@ def test_codex_synthesis_positions_agents_against_memories() -> None:
     assert "If a candidate rule merely restates remembered context, drop it" in text
 
 
+def test_codex_analyze_skill_checks_scope_before_running_commands() -> None:
+    text = analyze_skill_body("codex", "Codex")
+
+    assert text.startswith("## Decide whether to proceed")
+    assert "Wait for a new request that authorizes" in text
+    assert "I won't delete your original Codex session" in text
+    assert "Reading someone else's history without permission" in text
+    assert "vardoger prepare --platform codex --full --read-only --batch 1" in text
+    assert 'vardoger write --platform codex --scope project --project "$PWD"' in text
+    assert text.index("## Preview without writing") < text.index("## Steps")
+
+
 def test_openclaw_skill_explains_sqlite_history_limit() -> None:
     text = analyze_skill_body("openclaw", "OpenClaw")
 

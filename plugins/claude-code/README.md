@@ -33,7 +33,7 @@ The fixes are included in 0.5.0. See
   `<project>/.claude/rules/vardoger.md`, the plugin, its `SessionStart` hook,
   and the custom marketplace (`claude plugin validate --strict` passes).
 - **Catalog:** the community catalog still pins Vardoger 0.3.2 (commit
-  `f813e9c`). The custom marketplace carries the 0.5.0 plugin.
+  `f813e9c`). The custom marketplace carries the 0.5.1 plugin.
 
 ## Install from the Claude Code community catalog (recommended)
 
@@ -46,7 +46,7 @@ claude plugin install vardoger@claude-community
 The catalog entry is public and installable, but it still pins the 0.3.2
 plugin package (commit `f813e9c`). The separate `pipx` command installs
 the current CLI for the bundled skill. Use the Vardoger marketplace below
-for the 0.5.0 plugin package.
+for the 0.5.1 plugin package.
 
 ## Direct setup fallback
 

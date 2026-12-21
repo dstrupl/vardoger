@@ -1,6 +1,6 @@
 {
   "name": "vardoger-pi",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Personalizes Pi from your local conversation history using the active host model.",
   "keywords": [
     "pi-package",

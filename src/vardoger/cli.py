@@ -6,7 +6,7 @@ Usage:
     vardoger setup   <platform>
     vardoger status  [--platform X] [--json]
     vardoger analyze --platform X [--scope S] [--project P] [--full] [--since DAYS]
-    vardoger prepare --platform X [--full] [--since DAYS] [--batch N] [--synthesize]
+    vardoger prepare --platform X [--full] [--since DAYS] [--batch N] [--synthesize] [--read-only]
     vardoger write   --platform X [--scope S] [--project P]
 """
 
@@ -546,7 +546,8 @@ def _run_prepare(args: argparse.Namespace) -> None:
         print(synthesize_prompt(platform))
         return
 
-    _check_for_edits(platform, scope="global", project_path=None)
+    if not args.read_only:
+        _check_for_edits(platform, scope="global", project_path=None)
 
     conversations, checkpoint, stats = _read_conversations(platform, args.full, args.since)
 
@@ -589,7 +590,7 @@ def _run_prepare(args: argparse.Namespace) -> None:
     # Saving on earlier batches would cause the next `prepare --batch N+1` call
     # to see a smaller history and report a different total batch count,
     # breaking the iteration mid-way.
-    if args.batch == len(batches):
+    if not args.read_only and args.batch == len(batches):
         _save_checkpoint(checkpoint, conversations, platform)
 
 
@@ -1067,6 +1068,11 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         default=False,
         help="Print the synthesize prompt instead of conversation data.",
+    )
+    prepare_parser.add_argument(
+        "--read-only",
+        action="store_true",
+        help="Prepare prompts without saving checkpoints or recording rules edits.",
     )
 
     # write

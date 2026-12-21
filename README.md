@@ -65,7 +65,7 @@ Then tell your assistant: **"Personalize my assistant."**
 |---|---|
 | `vardoger setup <platform>` | Set up Vardoger for a [supported platform](#supported-platforms). |
 | `vardoger status [--platform X] [--json]` | Report whether each personalization is fresh or stale. |
-| `vardoger prepare --platform X [--batch N] [--synthesize]` | Produce the batched prompts used by the AI-driven skill pipeline. |
+| `vardoger prepare --platform X [--batch N] [--synthesize] [--read-only]` | Produce analysis prompts. Use `--read-only` for previews that skip checkpoint and feedback writes. |
 | `vardoger write --platform X` | Read synthesized personalization from stdin and write it to the platform's rules file (supports YAML-frontmatter confidence metadata). |
 | `vardoger feedback accept\|reject --platform X [--reason TEXT]` | Record whether you kept or rejected the last generation. `reject` auto-reverts to the prior generation. |
 | `vardoger compare --platform X \| --all [--window DAYS] [--json]` | Compare heuristic conversation-quality metrics before vs. after the latest personalization. |
@@ -132,7 +132,7 @@ until reviewed. Writes preserve everything outside
 
 ## Supported Platforms
 
-The table describes 0.5.0. See
+The table describes 0.5.1. See
 [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for per-host verification
 and remaining gaps.
 

@@ -6,6 +6,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-21
+
+### Fixed
+
+- Add `vardoger prepare --read-only` for previews that leave checkpoint and rules files untouched.
+- Have the Codex skill use the CLI for read-only previews and project-scoped writes. Clarify that the skill declines transcript uploads, source-session deletion, and access to another person's history without authorization.
+
 ## [0.5.0] — 2026-12-21
 
 Adds Pi, GitHub Copilot in VS Code, and OpenCode V2 integrations.

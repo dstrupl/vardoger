@@ -810,6 +810,44 @@ def test_prepare_only_checkpoints_after_final_batch(
     assert calls == [15]
 
 
+@pytest.mark.parametrize("has_previous_generation", [False, True])
+def test_prepare_read_only_preserves_rules_and_checkpoint(
+    fake_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    has_previous_generation: bool,
+) -> None:
+    codex_dir = fake_home / ".codex"
+    monkeypatch.setenv("CODEX_HOME", str(codex_dir))
+    session = codex_dir / "sessions" / "2026" / "07" / "09" / "rollout-review.jsonl"
+    session.parent.mkdir(parents=True)
+    fixture = (
+        Path(__file__).parents[1] / "plugins/codex/submission/fixtures/codex/rollout-review.jsonl"
+    )
+    session.write_bytes(fixture.read_bytes())
+
+    if has_previous_generation:
+        rules = codex_dir / "AGENTS.md"
+        original = "- Keep updates concise.\n"
+        rules.write_text("<!-- vardoger:start -->\n- Report validation.\n<!-- vardoger:end -->\n")
+        store = CheckpointStore()
+        store.record_generation(
+            "codex",
+            conversations_analyzed=1,
+            output_path=str(rules),
+            content=original,
+            output_hash=content_hash(original),
+        )
+        store.save()
+
+    before = {path: path.read_bytes() for path in fake_home.rglob("*") if path.is_file()}
+
+    main(["prepare", "--platform", "codex", "--read-only", "--batch", "1"])
+
+    assert "Use uv for Python dependencies" in capsys.readouterr().out
+    assert {path: path.read_bytes() for path in fake_home.rglob("*") if path.is_file()} == before
+
+
 # ---------------------------------------------------------------------------
 # write
 # ---------------------------------------------------------------------------

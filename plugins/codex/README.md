@@ -57,7 +57,7 @@ records the Git source in `$CODEX_HOME/config.toml`. Pull later releases with:
 codex plugin marketplace upgrade vardoger
 ```
 
-The repository marketplace points to the 0.5.0 plugin manifests. A previous
+The repository marketplace points to the 0.5.1 plugin manifests. A previous
 Git-source install was verified from a clean Codex home. Vardoger is not yet in OpenAI's universal
 Plugin Directory; that separate submission is tracked in
 [`MARKETPLACE_STATUS.md`](../../MARKETPLACE_STATUS.md) and follows OpenAI's
@@ -75,8 +75,9 @@ overlay. Since 0.4.1 the root `plugin.json` carries the OpenAI listing under
 `extensions.com.openai` with `requires_local_executor: true` (the skill runs
 the local `vardoger` CLI, so the listing is desktop-only); the overlay sets
 the same flag and an identical interface, and the submission builder rejects
-any drift between the two. The 0.5.0 archive passed local validation. Run the
-reviewer tests and confirm the Skills-only portal path before submitting.
+any drift between the two. The 0.5.1 archive passed local validation and the
+eight reviewer tests. Upload the ZIP through the Plugins portal to run
+OpenAI's metadata checks.
 
 ### Option B — Local marketplace (`pipx` + `vardoger setup codex`, always works)
 

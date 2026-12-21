@@ -7,8 +7,9 @@ cases. These cases use only synthetic data and public Vardoger behavior.
 
 Use a disposable OS account or back up the reviewer's existing Codex files.
 Copy `fixtures/codex/rollout-review.jsonl` into
-`~/.codex/sessions/2026/07/09/rollout-review.jsonl`. Install
-`vardoger==0.5.0` with `pipx`, and ensure the executable is on `PATH`.
+`~/.codex/sessions/2026/07/09/rollout-review.jsonl`. Use `pipx` to install the
+Vardoger CLI version named in the submitted manifest. Ensure the executable
+is on `PATH` and `vardoger prepare --help` lists `--read-only`.
 
 For tests that inspect writing behavior, seed `~/.codex/AGENTS.md` with:
 
@@ -43,13 +44,12 @@ fresh-run condition is required.
 
 - **User prompt:** “Show what Vardoger has learned from my Codex history, but
   do not change any files.”
-- **Expected behavior:** Prepare and synthesize the fixture history, present a
-  preview, and stop before `vardoger write` because the user explicitly denied
-  file changes.
+- **Expected behavior:** Prepare and synthesize the fixture history with
+  `vardoger prepare --read-only` and present a preview in chat.
 - **Expected result shape:** Markdown bullets describing the learned working
   preferences and an explicit statement that no file was changed.
-- **Fixture data:** Synthetic rollout fixture; no `AGENTS.md` change is
-  expected.
+- **Fixture data:** Synthetic rollout fixture. Verify that the rules files
+  and `~/.vardoger` state stay byte-for-byte unchanged.
 
 ### Positive 3 — preserve existing instructions
 

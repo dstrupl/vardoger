@@ -48,6 +48,9 @@ def analyze_skill_body(platform_slug: str, platform_name: str) -> str:
     body = template.replace("{PLATFORM_NAME}", platform_name).replace(
         "{PLATFORM_SLUG}", platform_slug
     )
+    if platform_slug == "codex":
+        guidance = load_prompt("codex_analyze_guidance")
+        return f"{guidance}\n\n{body}"
     if platform_slug == "openclaw":
         compatibility = load_prompt("openclaw_history_compatibility")
         return f"{compatibility}\n\n{body}"

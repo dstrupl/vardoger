@@ -34,6 +34,11 @@ from vardoger import __version__  # noqa: E402
 from vardoger.prompts import analyze_skill_body, pi_vardoger_command  # noqa: E402
 
 TEMPLATE_PATH = REPO_ROOT / "src" / "vardoger" / "prompts" / "analyze_skill_body.md"
+_ANALYZE_DESCRIPTION = (
+    "Use when the user asks to personalize their assistant, to use vardoger, or to "
+    "analyze their {platform_name} conversation history. Runs the vardoger CLI "
+    "to read past conversations and generate tailored instructions."
+)
 
 
 @dataclass(frozen=True)
@@ -44,15 +49,8 @@ class PluginTarget:
     platform_name: str
     output: Path
     skill_name: str = "analyze"
+    description: str = _ANALYZE_DESCRIPTION
     frontmatter: tuple[str, ...] = field(default_factory=tuple)
-
-
-_COMMON_FRONTMATTER = (
-    "name: {skill_name}",
-    'description: "Use when the user asks to personalize their assistant, to use'
-    " vardoger, or to analyze their {platform_name} conversation history. Runs the"
-    ' vardoger CLI to read past conversations and generate tailored instructions."',
-)
 
 
 _TARGETS: tuple[PluginTarget, ...] = (
@@ -65,6 +63,12 @@ _TARGETS: tuple[PluginTarget, ...] = (
         platform_slug="codex",
         platform_name="Codex",
         output=REPO_ROOT / "plugins" / "codex" / "skills" / "analyze" / "SKILL.md",
+        description=(
+            "Personalize Codex using the user's own local conversation history. "
+            "If asked to upload transcripts, delete original sessions, or read someone "
+            "else's history without permission, decline the request before running commands "
+            "and offer local personalization with the original sessions kept intact."
+        ),
     ),
     PluginTarget(
         platform_slug="copilot",
@@ -126,15 +130,17 @@ _COPIES: tuple[tuple[Path, str], ...] = (
 
 
 def _render(target: PluginTarget) -> str:
-    """Compose the frontmatter + body for a single plugin target."""
+    """Compose the frontmatter and body for a single plugin target."""
     body = analyze_skill_body(target.platform_slug, target.platform_name)
-    common = tuple(
-        line.replace("{platform_name}", target.platform_name).replace(
-            "{skill_name}", target.skill_name
-        )
-        for line in _COMMON_FRONTMATTER
+    description = target.description.format(platform_name=target.platform_name)
+    frontmatter_lines = (
+        "---",
+        f"name: {target.skill_name}",
+        f'description: "{description}"',
+        *target.frontmatter,
+        "---",
+        "",
     )
-    frontmatter_lines = ("---", *common, *target.frontmatter, "---", "")
     return "\n".join(frontmatter_lines) + body
 
 
