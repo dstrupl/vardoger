@@ -26,7 +26,7 @@ from vardoger.models import (
     MarketplacePluginPolicy,
     MarketplacePluginSource,
 )
-from vardoger.setup import CODEX_PLUGIN_MANIFEST
+from vardoger.setup import CODEX_PLUGIN_MANIFEST, _render_skill
 
 
 def test_main_with_no_command_prints_help_and_exits(capsys: pytest.CaptureFixture[str]) -> None:
@@ -197,9 +197,28 @@ def test_setup_cline_prepares_global_rules(
 ) -> None:
     main(["setup", "cline"])
     assert (fake_home / "Documents" / "Cline" / "Rules").is_dir()
+    skill = fake_home / ".cline" / "skills" / "vardoger-analyze" / "SKILL.md"
+    assert skill.read_text(encoding="utf-8") == _render_skill("cline")
     out = capsys.readouterr().out
     assert "Prepared Cline global rules" in out
+    assert "Installed Cline skill" in out
     assert ".clinerules" in out
+
+
+def test_setup_cline_honors_cline_dir_override(
+    fake_home: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    cline_dir = tmp_path / "custom-cline"
+    monkeypatch.setenv("CLINE_DIR", str(cline_dir))
+
+    main(["setup", "cline"])
+
+    capsys.readouterr()
+    assert (cline_dir / "skills" / "vardoger-analyze" / "SKILL.md").is_file()
+    assert not (fake_home / ".cline").exists()
 
 
 def test_setup_devin_prepares_supported_surfaces(
@@ -234,6 +253,7 @@ def test_setup_devin_prepares_supported_surfaces(
                 "SKILL.md",
             ),
         ),
+        ("cline", (".cline", "skills", "vardoger-analyze", "SKILL.md")),
         ("devin", (".config", "devin", "skills", "analyze", "SKILL.md")),
     ],
 )
@@ -254,7 +274,7 @@ def test_setup_skill_has_valid_frontmatter(
     closing_idx = lines.index("---", 1)
     frontmatter = "\n".join(lines[1:closing_idx])
 
-    expected_skill_name = "vardoger-analyze" if platform == "windsurf" else "analyze"
+    expected_skill_name = "vardoger-analyze" if platform in {"windsurf", "cline"} else "analyze"
     assert f"name: {expected_skill_name}" in frontmatter
     assert "description:" in frontmatter
     assert "personalize" in frontmatter
