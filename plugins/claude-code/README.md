@@ -7,6 +7,27 @@ A Claude Code plugin that analyzes your conversation history and generates perso
 - **Python 3.11+** and **pipx** — see [installation instructions](../../README.md#prerequisites) in the main README
 - **Claude Code CLI** (`claude`) — [docs.anthropic.com/en/docs/claude-code](https://docs.anthropic.com/en/docs/claude-code/overview)
 
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#claude-code).
+
+- **Known issue (history broken in 0.4.0):** every assistant message is dropped
+  while parsing `~/.claude/projects/<slug>/*.jsonl`, so only your own turns
+  are analyzed. Current Claude Code lines carry fields the 0.4.0 parser rejects.
+  A fix is planned for 0.4.1; until then, results lack the assistant side of
+  each conversation.
+- **Known gap:** `CLAUDE_CONFIG_DIR` is not honored; Vardoger always reads and
+  writes under `~/.claude`. Since Claude Code 2.1.347, setting
+  `CLAUDE_CONFIG_DIR` also stops `~/.claude` instructions from loading, so in
+  that setup the generated rules would not be read. Support is planned for
+  0.4.1.
+- **Works:** rules in `~/.claude/rules/vardoger.md` and
+  `<project>/.claude/rules/vardoger.md`, the plugin, its `SessionStart` hook,
+  and the custom marketplace (`claude plugin validate --strict` passes).
+- **Catalog:** the community catalog still pins Vardoger 0.3.2 (commit
+  `f813e9c`); a re-pin is planned after 0.4.1.
+
 ## Install from the Claude Code community catalog (recommended)
 
 ```bash
@@ -15,8 +36,10 @@ claude plugin marketplace add anthropics/claude-plugins-community
 claude plugin install vardoger@claude-community
 ```
 
-The catalog entry is public and installable. The separate `pipx` command
-provides the `vardoger` CLI used by the bundled analyze skill.
+The catalog entry is public and installable, but it still pins the 0.3.2
+plugin package (commit `f813e9c`); a re-pin is planned after 0.4.1. The
+separate `pipx` command provides the `vardoger` CLI used by the bundled
+analyze skill.
 
 ## Direct setup fallback
 
@@ -50,7 +73,7 @@ Make sure you have run `uv sync` ([install uv](https://docs.astral.sh/uv/getting
 
 ## Relationship to Claude Code's built-in memory
 
-Claude Code now writes per-project memory files to `~/.claude/projects/<encoded-path>/memory/` during a session. vardoger is complementary to that feature, not a replacement:
+Claude Code's auto memory is on by default and writes per-project memory files to `~/.claude/projects/<encoded-path>/memory/` during a session; `/insights` offers another native view of past sessions. That overlap is high, so vardoger's role is narrower: cross-project, reviewable, user-global rules. It is complementary to auto memory, not a replacement:
 
 - **Memory** is captured live, in one session at a time — it reflects whatever Claude noticed in the moment.
 - **vardoger** reads your full on-disk session history in batches and extracts durable, cross-project behavioral preferences that are hard to see from any single conversation.

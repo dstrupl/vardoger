@@ -10,12 +10,34 @@ integration surfaces:
 2. **MCP server** — vardoger ships an MCP server (`vardoger mcp`) that Cline
    can call from its chat UI.
 
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#cline-4x).
+
+- **Host change:** Replit acquired Cline on 2026-12-16
+  ([notice](https://docs.cline.bot/joining-replit)). Hosted sign-ups are
+  closed and Cline credits/ClinePass end on 2027-01-15. The open-source
+  extension and CLI continue with your own provider keys.
+- **Known issue (history broken on Cline 4.x):** Cline 4.x stores sessions in
+  `~/.cline/data/sessions/<id>/<id>.messages.json`. Vardoger 0.4.0 reads only
+  the pre-v4 VS Code `globalStorage/saoudrizwan.claude-dev/tasks/` layout, so
+  it finds no Cline 4.x history. A fix is planned for 0.4.1.
+- **Works:** global rules in `~/Documents/Cline/Rules/vardoger.md` and the MCP
+  server. Project rules in `.clinerules` are still read, but Cline now treats
+  that location as deprecated in favor of `.cline/rules/`.
+- **Not used yet:** Cline now supports skills (`~/.cline/skills`,
+  `~/.agents/skills`); Vardoger does not install one for Cline.
+- **Marketplace:** [`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143)
+  is dormant; the catalog has had no merges since 2026-09-18.
+
 ## Prerequisites
 
 - **Python 3.11+** and **pipx** — see the main
   [installation instructions](../../README.md#prerequisites).
-- **Cline** — [cline.bot](https://cline.bot/) (installed as a VS Code, Cursor,
-  or Windsurf extension).
+- **Cline** — [cline.bot](https://cline.bot/) (the open-source VS Code
+  extension, also usable in other VS Code-based editors, or the Cline CLI),
+  with your own model provider key.
 
 ## Install
 
@@ -67,11 +89,12 @@ Cline's current [`cline/marketplace`](https://github.com/cline/marketplace)
 catalog accepts validated pull requests for plugins, skills, and MCP servers.
 Vardoger's current MCP entry is submitted as
 [`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143) and is
-schema-validated; see the [submission package](./submission/README.md). Use the
-manual configuration in step 2 until that PR is approved and the catalog entry
-is public.
+schema-validated; see the [submission package](./submission/README.md). The
+catalog has had no merges since 2026-09-18, so treat the PR as dormant and use
+the manual configuration in step 2 unless the entry becomes public.
 The old [cline/mcp-marketplace issue #1394](https://github.com/cline/mcp-marketplace/issues/1394)
-remains open only as historical evidence of the superseded issue-based flow.
+belongs to the superseded issue-based flow and is to be closed as superseded
+by PR #143.
 
 ## Usage
 
@@ -89,6 +112,8 @@ remains open only as historical evidence of the superseded issue-based flow.
   file, so it does not alter other global rule files.
 - **Project:** `<project>/.clinerules/vardoger.md` when `.clinerules` is a
   directory, or a Vardoger-managed fenced block when `.clinerules` is a file.
+  Cline still reads `.clinerules` but has deprecated it in favor of
+  `.cline/rules/`; Vardoger 0.4.0 does not write to the new location yet.
 - **Project validation remains on.** Vardoger verifies that `project_path`
   lives inside a real project. If it refuses a project write, pass the real
   workspace root or use global scope.

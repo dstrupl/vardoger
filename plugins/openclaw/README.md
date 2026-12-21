@@ -3,6 +3,26 @@
 An OpenClaw skill that analyzes legacy JSONL or opt-in Gateway conversation
 history and generates personalized instructions.
 
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0 and OpenClaw v2026.12.16; full
+findings are in [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openclaw).
+
+- **Works:** legacy JSONL history; the opt-in Gateway route, whose
+  `sessions.list` / `chat.history` parameters and paging still match the
+  current closed schemas; and the global skill in
+  `~/.openclaw/skills/<name>/SKILL.md`.
+- **Known gap:** history rows flagged `__openclaw.truncated` are included as
+  partial text. The official UI recovers the full message with
+  `chat.message.get`; Vardoger plans equivalent handling.
+- **Project scope:** OpenClaw reads `<project>/skills/` only when that
+  directory is the agent workspace (default `~/.openclaw/workspace`), so a
+  project-scoped write elsewhere is not loaded.
+- **Native overlap:** high — `USER.md`, `MEMORY.md`, `memory
+  session-backfill`, and memory import from Codex and Claude Code.
+- **ClawHub:** the listing exposes 0.3.2 with a clean moderation verdict under
+  MIT-0, and remains frozen by owner decision (see [Install](#install)).
+
 ## Current compatibility
 
 OpenClaw 2.0 moved canonical sessions and transcripts to per-agent SQLite
@@ -29,7 +49,8 @@ history requires the explicit full Gateway workflow above.
 For OpenClaw-only personalization, prefer OpenClaw's native
 [`USER.md` and memory workflow](https://docs.openclaw.ai/concepts/memory).
 OpenClaw already defines `USER.md` for stable preferences and working context,
-and can backfill retained sessions into its native memory system. Vardoger is
+keeps `MEMORY.md`, can backfill retained sessions into its native memory system
+(`memory session-backfill`), and can import memory from Codex and Claude Code. Vardoger is
 still useful for legacy OpenClaw installs; its strongest future role here is
 likely importing preferences learned from other supported assistants.
 
@@ -57,8 +78,9 @@ This installs the vardoger analysis skill to `~/.openclaw/skills/vardoger/`. Ope
 
 Vardoger is also listed on
 [ClawHub as `vardoger-analyze`](https://clawhub.ai/dstrupl/vardoger-analyze),
-but the public listing currently exposes 0.3.1 with security status `Review`
-and mandatory MIT-0 terms. On 2026-09-27 the owner declined dual-licensing and
+but the public listing exposes 0.3.2 (checked 2026-12-21; earlier notes
+recorded 0.3.1 with status `Review`) with a clean moderation verdict and
+mandatory MIT-0 terms. On 2026-09-27 the owner declined dual-licensing and
 retained Apache-2.0, so the ClawHub route is intentionally frozen. Do not use
 that listing for a new install or publish another version. The direct setup
 above remains supported, and its Gateway runtime path passed disposable-profile
@@ -74,7 +96,7 @@ memory remains the simpler default.
 ### Where the personalization lands
 
 - **Default — user-global scope:** writes to `~/.openclaw/skills/vardoger-personalization/SKILL.md`, which OpenClaw auto-discovers on every session.
-- **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land `<project>/skills/vardoger-personalization/SKILL.md`. vardoger refuses to write project-scoped skills into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). Without that check, an MCP server launched from `$HOME` would silently drop skills into a location OpenClaw would never read. Supply a real workspace root or drop the `project_path` argument to write user-globally.
+- **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land `<project>/skills/vardoger-personalization/SKILL.md`. OpenClaw loads it only when `<project>` is the agent workspace (default `~/.openclaw/workspace`). vardoger refuses to write project-scoped skills into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). Without that check, an MCP server launched from `$HOME` would silently drop skills into a location OpenClaw would never read. Supply a real workspace root or drop the `project_path` argument to write user-globally.
 
 ## Uninstall
 

@@ -1,8 +1,22 @@
-# Cursor Marketplace recovery package
+# Grok Build (formerly Cursor) Marketplace recovery package
 
 This directory holds the owner-facing material used to restore Vardoger's
-missing Cursor Marketplace listing. The current recovery application was
+missing marketplace listing. Cursor was renamed **Grok Build** on 2026-11-30;
+the marketplace is now the **Grok Build Marketplace** but still lives at
+`cursor.com/marketplace`, and submissions still go through
+`cursor.com/marketplace/publish`. The current recovery application was
 submitted on 2026-09-27 and Cursor confirmed receipt.
+
+## Status (2026-12-21)
+
+The public route still shows “Marketplace Plugin Not Found”, and the
+2026-09-27 submission has had no reply for about three months. The next step
+is a support follow-up that cites the 2026-09-27 acknowledgement; do **not**
+file a duplicate submission. Keep the `vardoger` slug and the `cursor` platform
+name. Host compatibility is tracked in
+[`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#grok-build-formerly-cursor).
+Known 0.4.0 issue: subagent transcripts are counted as user conversations
+(fix planned for 0.4.1).
 
 ## Source submitted to Cursor
 
@@ -14,8 +28,8 @@ submitted on 2026-09-27 and Cursor confirmed receipt.
 - Logo: `plugins/cursor/assets/logo.svg`
 - Public slug to restore: `vardoger`
 
-The package deliberately retains both formats supported by Cursor's current
-plugin reference. The root Agent Plugins manifest provides portable MCP
+The package deliberately retains both formats supported by the current
+[plugin reference](https://docs.grok.com/build/agents-window/reference/plugins.md). The root Agent Plugins manifest provides portable MCP
 packaging; `.cursor-plugin/plugin.json` retains Cursor-specific compatibility
 and references the committed logo and `mcp.json`.
 
@@ -89,6 +103,8 @@ and the local-first description above. The success page displayed “Thanks for
 applying” and “We've received your submission.” Cursor supplied no public
 submission ID or review dashboard, so subsequent verification must use email
 from `marketplace-publishing@cursor.com` and the signed-out public route.
+As of 2026-12-21 the submission is still unanswered and the route is still not
+found.
 
 ## Local validation evidence
 

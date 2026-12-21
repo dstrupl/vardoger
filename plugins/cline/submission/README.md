@@ -4,6 +4,19 @@ This directory contains the contribution submitted as
 [`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143) to
 Cline's current catalog.
 
+## Status (2026-12-21)
+
+PR #143 is dormant: `cline/marketplace` has had no merges since 2026-09-18.
+Replit acquired Cline on 2026-12-16; hosted sign-ups are closed and Cline
+credits/ClinePass end on 2027-01-15, while the open-source extension and CLI
+continue with your own provider keys. The legacy
+`cline/mcp-marketplace#1394` issue is to be closed as superseded by PR #143.
+
+The entry's install command and MCP runtime remain valid, but Vardoger 0.4.0
+does not read Cline 4.x history (`~/.cline/data/sessions/`); a fix is planned
+for 0.4.1. See
+[`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#cline-4x).
+
 ## Prepared upstream file
 
 Copy:
@@ -39,8 +52,8 @@ The catalog contribution was opened after these repository-side gates passed:
 - the focused diff and [`PR_BODY.md`](./PR_BODY.md) had owner approval.
 
 The old `cline/mcp-marketplace#1394` issue belongs to a superseded intake
-flow. Do not ping, duplicate, or close it as part of this contribution unless
-the owner explicitly chooses to do so.
+flow. As of 2026-12-21 the plan is to close it as superseded by PR #143; do
+not ping or duplicate it.
 
 ## Local validation evidence
 
@@ -52,7 +65,8 @@ Vardoger. This establishes schema and catalog compatibility; it does not
 replace the clean-profile runtime test or upstream review.
 
 The submitted fork commit is `536c66c` on `dstrupl/marketplace:add-vardoger`.
-PR #143 is open, mergeable, and awaiting upstream review.
+PR #143 is open and awaiting upstream review, but the catalog has had no
+merges since 2026-09-18.
 
 ## Runtime acceptance evidence
 

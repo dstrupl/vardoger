@@ -11,9 +11,38 @@ This integration uses only Devin's documented extension and export surfaces:
 Vardoger does **not** inspect Devin Desktop or Devin CLI private session
 storage. History collection is therefore explicit and opt-in.
 
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#devin-local-devin-desktop).
+
+- **Works:** ATIF history exported with `devin --export`, global rules in
+  `~/.config/devin/AGENTS.md`, project rules in `.devin/rules/vardoger.md`,
+  skills, the native plugin, and MCP in `~/.config/devin/mcp_config.json`.
+- **Limitation:** Devin documents no export for Desktop sessions or for past
+  sessions, so only Devin CLI sessions started with `--export` are
+  collectable. Most Desktop history stays out of reach.
+- **New host paths:** Devin also reads global rules from `~/.devin/rules/*.md`
+  and `~/.devin/global_rules.md`. Vardoger 0.4.0 keeps writing to
+  `~/.config/devin/AGENTS.md`, which remains valid.
+- **Live acceptance:** still account-gated; coverage is synthetic only.
+- **Windsurf migration:** Cascade was removed from Devin Desktop on
+  2026-09-08, and the legacy [`windsurf`](../windsurf/README.md) target is
+  migrating to this integration. Devin still imports `.windsurf/rules/*.md`,
+  `~/.codeium/windsurf/skills`, and `~/.codeium/windsurf/mcp_config.json`,
+  but not `~/.codeium/windsurf/memories/global_rules.md`.
+
+To confirm which rule and skill files your Devin install loads, run:
+
+```bash
+devin rules paths
+devin skills paths
+```
+
 ## Discovery result
 
-The current official contracts were checked on 2026-09-27:
+The official contracts were checked on 2026-09-27; the export, rules, and
+customization contracts were re-confirmed on 2026-12-21:
 
 - [`devin --export [PATH]`](https://docs.devin.ai/cli/reference/commands)
   exports a local conversation in ATIF format after each turn. This is the

@@ -1,19 +1,45 @@
 # vardoger — Devin Desktop / legacy Windsurf integration
 
+> **Deprecated — use the [Devin integration](../devin/README.md) instead.**
+> Cascade was removed in Devin Desktop 3.9.19 on 2026-09-08: it no longer
+> starts or opens Cascade conversations, and `windsurf.com` now redirects to
+> `devin.ai`. On 2026-12-21 the decision was made to migrate the `windsurf`
+> target toward `devin`. The `windsurf` platform still exists in Vardoger
+> 0.4.0, but there is no new history for it to read and its global rules file
+> is no longer loaded by any live agent. New installs should follow
+> [`plugins/devin/`](../devin/README.md).
+
+## Compatibility status (2026-12-21)
+
+Audited against released Vardoger 0.4.0; full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#legacy-windsurf--cascade--devin).
+
+- **Obsolete:** history under `~/.codeium/windsurf/` (Cascade produces no new
+  data) and the global rules file
+  `~/.codeium/windsurf/memories/global_rules.md`, which Devin does not import.
+- **Still read by Devin:** project rules in `.windsurf/rules/*.md`, skills in
+  `~/.codeium/windsurf/skills/`, and `~/.codeium/windsurf/mcp_config.json`.
+- **Known gap:** Devin expects project rules to carry `trigger: always_on`;
+  the 0.4.0 writer does not add it to `.windsurf/rules/vardoger.md`.
+- **Migration:** use `vardoger setup devin` and `--platform devin`, documented
+  in [`plugins/devin/README.md`](../devin/README.md).
+
+## Background
+
 This directory documents the integration originally built for
-[Windsurf](https://windsurf.com/), now named **Devin Desktop**. Vardoger 0.3.2
-supports the legacy Cascade surfaces listed below. New Devin Desktop tabs
-default to Devin Local, whose preferred `.devin/*` and `~/.config/devin/*`
-paths are handled by the separate [first-class Devin integration](../devin/README.md);
-`windsurf` remains the legacy compatibility name.
+Windsurf, now named **Devin Desktop**. Vardoger 0.3.2 added support for the
+legacy Cascade surfaces listed below. New Devin Desktop tabs default to Devin
+Local, whose preferred `.devin/*` and `~/.config/devin/*` paths are handled by
+the separate [first-class Devin integration](../devin/README.md); `windsurf`
+remains the legacy compatibility name.
 
 1. **Native skill** — `vardoger setup windsurf` installs
    `~/.codeium/windsurf/skills/vardoger-analyze/SKILL.md`, which Cascade can
    invoke automatically or as `@vardoger-analyze`.
 2. **Personalization writer** — `vardoger analyze --platform windsurf` writes
-   personalized rules that Windsurf auto-loads from
-   `~/.codeium/windsurf/memories/global_rules.md` (global) or
-   `<project>/.windsurf/rules/vardoger.md` (project).
+   personalized rules to `~/.codeium/windsurf/memories/global_rules.md`
+   (global; no longer read by any live agent) or
+   `<project>/.windsurf/rules/vardoger.md` (project; still imported by Devin).
 3. **MCP server** — vardoger also ships an MCP server (`vardoger mcp`) that
    Windsurf can talk to from Cascade.
 
@@ -25,10 +51,13 @@ team prefers to vendor it into a repository.
 
 - **Python 3.11+** and **pipx** — see the main
   [installation instructions](../../README.md#prerequisites).
-- **Devin Desktop** — [windsurf.com/editor](https://windsurf.com/editor), using
-  legacy Cascade mode for the steps below.
+- **Devin Desktop** — [devin.ai](https://devin.ai/). Legacy Cascade mode, which
+  the steps below were written for, was removed in Devin Desktop 3.9.19.
 
-## Install
+## Legacy install (kept for existing setups)
+
+The steps below describe the legacy `windsurf` target. Prefer the
+[Devin integration](../devin/README.md) for new installs.
 
 ### 1. Install the vardoger CLI, native skill, and rules path
 
@@ -44,9 +73,10 @@ the personalization inside a `<!-- vardoger:start --> ... <!-- vardoger:end -->`
 fenced section so existing rules you maintain by hand are preserved. Restart
 Windsurf or start a new Cascade conversation after the first setup.
 
-These paths apply to legacy Cascade. For Devin Local, use
+These paths were written for legacy Cascade, which no longer runs. Devin still
+imports the skill and project rules, but not `memories/global_rules.md`. Use
 `vardoger setup devin` and the explicit ATIF export flow documented in
-[`plugins/devin/`](../devin/README.md).
+[`plugins/devin/`](../devin/README.md) instead.
 
 ### 2. (Optional) Register vardoger as a Windsurf MCP server
 
@@ -75,11 +105,12 @@ MCP server to default to your Windsurf history and rules locations rather
 than Cursor's.
 
 If the file already exists, merge the `"vardoger"` entry into the existing
-`"mcpServers"` object rather than overwriting the file. Restart Windsurf;
-Cascade > **MCPs** should then list `vardoger`.
+`"mcpServers"` object rather than overwriting the file. Devin still imports
+this legacy file, but with `VARDOGER_MCP_PLATFORM=windsurf` the server targets
+the obsolete Windsurf history and global rules.
 
-Devin Local instead uses `~/.config/devin/mcp_config.json` and its own
-`vardoger setup devin` flow.
+Devin Local natively uses `~/.config/devin/mcp_config.json` and its own
+`vardoger setup devin` flow, which is the recommended replacement.
 
 ## Usage
 
@@ -88,12 +119,14 @@ Devin Local instead uses `~/.config/devin/mcp_config.json` and its own
 - `vardoger analyze --platform windsurf --scope project` — writes personalization
   to `<project>/.windsurf/rules/vardoger.md`.
 
-Ask Cascade to analyze your Windsurf conversation history, invoke
-`@vardoger-analyze`, or call the vardoger MCP server once it is registered.
+Cascade, which used to run `@vardoger-analyze` or the MCP server against
+Windsurf history, no longer exists, and no new Cascade conversations are
+recorded. Real Cascade storage was likely not the JSONL this reader expects, so
+older history may not be found either.
 
 ### Where the personalization lands
 
-- **Default — user-global scope:** writes/updates the fenced `<!-- vardoger:start --> ... <!-- vardoger:end -->` block inside `~/.codeium/windsurf/memories/global_rules.md`, which Windsurf auto-loads for every workspace.
+- **Default — user-global scope:** writes/updates the fenced `<!-- vardoger:start --> ... <!-- vardoger:end -->` block inside `~/.codeium/windsurf/memories/global_rules.md`. Cascade used to auto-load this file for every workspace; since Cascade's removal no live agent reads it, so use the Devin target for global rules.
 - **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land `<project>/.windsurf/rules/vardoger.md`. vardoger refuses to write project-scoped rules into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). Without that check, an MCP server launched from `$HOME` would silently drop rules under `~/.windsurf/rules/vardoger.md`, which Windsurf never reads as project scope. Supply a real workspace root or drop the `project_path` argument to write user-globally.
 
 ## Uninstall
