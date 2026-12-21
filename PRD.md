@@ -737,7 +737,8 @@ host-integration capabilities without breaking existing contracts.
   episodic or repository-scoped host-managed context.
 - [ ] Recover remaining marketplace reach: monitor the submitted Cursor
   recovery and obtain access/support for Codex's missing Skills-only portal
-  path. Copilot PR #56 and Cline PR #143 await upstream review.
+  path. Cline PR #143 awaits upstream review, and Copilot PR #56 is in an
+  archived repository.
 - [x] Resolve ClawHub's mandatory MIT-0 distribution gate. On 2026-09-27 the
   owner declined dual-licensing, retained Apache-2.0, and froze the legacy
   listing at its currently exposed version (0.3.2 with a clean moderation
@@ -883,8 +884,10 @@ deduplication of VS Code Local sessions against their exports.
 
 **Distribution:**
 
-- [ ] Publish the 0.5.0 metadata to the Official MCP Registry.
-- [ ] Refresh Copilot default-marketplace PR #56 and McpMux for 0.5.0.
+- [x] Publish 0.5.0 to the Official MCP Registry and verify it is active and
+  marked latest (2026-12-21).
+- [x] Refresh Copilot PR #56 and McpMux PR #461 for 0.5.0. The Copilot
+  branch is updated, and the upstream archive blocks PR edits and merge.
 - [ ] Update the Docker MCP host list and McpMux auth instructions.
 - [x] Rebase Copilot default-marketplace PR #56 and bump it to 0.4.1
   (head `ad255dc6`, 2026-12-21).
@@ -899,7 +902,8 @@ deduplication of VS Code Local sessions against their exports.
 - [ ] Follow up with Grok Build support on the missing Marketplace listing.
 - [x] Add repository topics (14, 2026-12-21).
 - [ ] Add a first-party skills.sh listing.
-- [ ] Publish a pi package.
+- [x] Publish `vardoger-pi` 0.5.0 to npm and verify clean installation.
+- [ ] Verify discovery in the Pi package gallery.
 - [x] Close superseded Cline issue #1394 (2026-12-21).
 
 **Success criteria:** Every supported host reads current history correctly

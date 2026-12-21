@@ -1,4 +1,4 @@
-# Copilot default-marketplace refresh
+# Copilot marketplace refresh
 
 These artifacts refresh
 [`github/copilot-plugins#56`](https://github.com/github/copilot-plugins/pull/56)
@@ -8,8 +8,11 @@ the Agent Plugins 1.0 root `plugin.json` required by current Copilot CLI.
 
 ## Status (2026-12-21)
 
-PR #56 is open and ready for review at head `ad255dc6`. The submitted entry
-is versioned 0.4.1. The tracked marketplace entry is ready at 0.5.0.
+PR #56 shows the 0.5.0 entry at head `02c5f1e`. GitHub archived the upstream
+repository, so the PR is read-only. Copilot CLI 1.0.129 installed the public
+source through a clean local copy of the proposed marketplace and discovered
+its enabled `analyze` skill. The test copy used a temporary catalog name
+because Copilot reserves `copilot-plugins` for the canonical repository.
 The standalone `vardoger-analyze` skill is live in `github/awesome-copilot`.
 
 The marketplace entry installs the CLI plugin. The 0.5.0 PyPI package also
@@ -98,6 +101,5 @@ copilot plugin list --json
 
 ## Remaining gate
 
-After the 2026-12-21 rebase, PR #56 waits for upstream review. Rebase and
-revalidate only if upstream changes make it unmergeable again or a reviewer
-requests changes.
+The upstream archive blocks PR edits and merge. The [Vardoger repository
+marketplace](../README.md) provides the current plugin installation path.

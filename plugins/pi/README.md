@@ -1,10 +1,8 @@
 # vardoger — Pi Integration
 
-This directory is the install reference for using [vardoger](../../README.md)
-with the [Pi coding agent](https://github.com/earendil-works/pi). It is also
-laid out as a [Pi package](https://pi.dev/packages) (`package.json` with the
-`pi-package` keyword and a `pi` manifest) so it can be published to npm later.
-It has not been published yet.
+[`vardoger-pi`](https://www.npmjs.com/package/vardoger-pi) is the
+[Pi package](https://pi.dev/packages) for [Vardoger](https://github.com/dstrupl/vardoger).
+It bundles the analysis skill and the `/vardoger` prompt template.
 
 Vardoger has three integration surfaces for Pi:
 
@@ -41,19 +39,18 @@ does not edit Pi's `mcp.json` itself:
 pi mcp add vardoger --env VARDOGER_MCP_PLATFORM=pi -- /path/to/python -m vardoger.mcp_server
 ```
 
-### Installing this directory as a Pi package
+### Install from npm
 
-`pi install git:github.com/dstrupl/vardoger` does **not** work: Pi installs
-the repository root, and Pi git sources cannot point to a subdirectory. Until
-the package is on npm, install from a local checkout:
+Use this route to let Pi manage the skill and prompt template:
 
 ```bash
-git clone https://github.com/dstrupl/vardoger
-pi install ./vardoger/plugins/pi
+pipx install vardoger
+pi install npm:vardoger-pi
 ```
 
 The package provides the same skill and prompt template as
-`vardoger setup pi`. The `vardoger` CLI must still be on `PATH`.
+`vardoger setup pi`. The `vardoger` CLI must be on `PATH`. For a checkout of
+this repository, install the package directory with `pi install ./plugins/pi`.
 
 ## What Vardoger reads
 

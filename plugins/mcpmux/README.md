@@ -11,9 +11,14 @@ original submission was merged in
 The [published definition](https://github.com/mcpmux/mcp-servers/blob/main/servers/io.github-dstrupl-vardoger.json)
 launches the `vardoger` CLI installed on the user's machine. The live host
 picker lacks Devin, Pi, VS Code, and OpenCode.
-[PR #461](https://github.com/mcpmux/mcp-servers/pull/461) adds Devin and is
-open. The tracked [definition](./vardoger.json) also includes the three new
-0.5.0 hosts.
+[PR #461](https://github.com/mcpmux/mcp-servers/pull/461) proposes the
+tracked [definition](./vardoger.json) with all 11 targets, including the
+legacy Windsurf / Cascade option.
+
+Choose **Host platform** when adding the server. For example, choose **Codex**
+to set `VARDOGER_MCP_PLATFORM=codex`. Tools that omit their
+`platform` argument use this selection. The default is Grok Build (formerly
+Cursor).
 
 ## What's in this folder
 

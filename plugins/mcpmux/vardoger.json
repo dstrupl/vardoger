@@ -32,20 +32,15 @@
         {
           "id": "VARDOGER_MCP_PLATFORM",
           "label": "Host platform (optional)",
-          "description": "Override the platform identifier the MCP server defaults to. Leave blank (Auto-detect) to let vardoger pick based on the calling host.",
+          "description": "Choose the default platform for MCP tools when no platform is supplied. The default is Grok Build (formerly Cursor).",
           "type": "select",
           "required": false,
           "secret": false,
-          "default": "",
+          "default": "cursor",
           "options": [
             {
-              "value": "",
-              "label": "Auto-detect (default)",
-              "description": "Let vardoger pick based on the calling host."
-            },
-            {
               "value": "cursor",
-              "label": "Cursor"
+              "label": "Grok Build (formerly Cursor)"
             },
             {
               "value": "claude-code",
@@ -65,7 +60,7 @@
             },
             {
               "value": "windsurf",
-              "label": "Windsurf"
+              "label": "Legacy Windsurf / Cascade"
             },
             {
               "value": "devin",

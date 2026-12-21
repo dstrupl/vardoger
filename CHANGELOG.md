@@ -16,8 +16,8 @@ Adds Pi, GitHub Copilot in VS Code, and OpenCode V2 integrations.
   deduplicated against the parent session), writes a `vardoger:pi` section
   into the context file pi already loads (`AGENTS.md` by default), and
   `vardoger setup pi` installs the `vardoger-analyze` skill and a `/vardoger`
-  prompt template and prints the `pi mcp add` command. `plugins/pi/` holds an
-  unpublished pi package skeleton.
+  prompt template and prints the `pi mcp add` command. The skill and prompt
+  template are also available as [`vardoger-pi` 0.5.0 on npm](https://www.npmjs.com/package/vardoger-pi/v/0.5.0).
 - GitHub Copilot in VS Code (`--platform vscode`): reads Local-harness chat
   sessions (`chatSessions/*.json` and replayed `*.jsonl` mutation logs) and
   "Export Chat" files from `~/.vardoger/imports/vscode/`. Rules share the

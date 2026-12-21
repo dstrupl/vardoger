@@ -25,12 +25,16 @@ signed out and test MCP and the `.mdc` rule lifecycle in a clean profile.
 
 ## Claude Code community catalog update
 
-Request an update to the existing Vardoger entry through the Claude plugin
-submissions dashboard. The catalog currently pins plugin 0.3.2 at `f813e9c`.
-Target the 0.5.0 release and confirm that
-`claude plugin validate --strict plugins/claude-code` passes. After the catalog
-syncs, inspect the [public catalog](https://github.com/anthropics/claude-plugins-community/blob/main/.claude-plugin/marketplace.json)
-and verify the pinned plugin manifest and installation.
+The [public catalog](https://github.com/anthropics/claude-plugins-community/blob/main/.claude-plugin/marketplace.json)
+pins plugin 0.3.2 at `f813e9c`. The 0.5.0 release passed
+`claude plugin validate --strict` and installed in a clean Claude Code profile.
+The developer portal record shows **Needs changes** and points to the
+repository root. The public entry points to `plugins/claude-code`.
+
+On 2026-12-21, the owner requested that Anthropic reconcile the records and
+review `v0.5.0:plugins/claude-code` for the existing entry. Anthropic Platform
+Operations acknowledged receipt and marked the ticket **Submitted**. After
+the catalog syncs, verify the pinned plugin manifest and installation.
 
 ## Codex official directory
 
@@ -56,12 +60,15 @@ uv run python scripts/build-codex-submission.py
 
 ## Registry and other distribution updates
 
-- **Official MCP Registry.** Use the [publishing instructions](plugins/mcp-registry/README.md)
-  to publish the prepared 0.5.0 manifest. Verify the 0.5.0 row is active and
-  marked latest in the public feed.
-- **Copilot and McpMux.** Refresh the existing Copilot default-marketplace
-  and McpMux PRs using the tracked 0.5.0 metadata. Review their exact diffs and
-  current base branches before updating.
-- **Pi and skills.sh.** Track standalone npm publication and first-party
-  discovery in the [PRD](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--).
-  `vardoger setup pi` is available through the PyPI release.
+- **Official MCP Registry.** The public feed marks 0.5.0 active and latest.
+  Follow the [publishing instructions](plugins/mcp-registry/README.md) for
+  future releases.
+- **Copilot and McpMux.** The 0.5.0 updates are on the existing PRs.
+  [McpMux #461](https://github.com/mcpmux/mcp-servers/pull/461) awaits review.
+  [Copilot #56](https://github.com/github/copilot-plugins/pull/56) is in an
+  archived repository. Use the Vardoger repository marketplace for Copilot.
+- **Pi.** [`vardoger-pi` 0.5.0](https://www.npmjs.com/package/vardoger-pi)
+  is live on npm and passed a clean Pi install. Verify the gallery listing
+  when the package is indexed.
+- **skills.sh.** Track discovery in the
+  [PRD](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--).
