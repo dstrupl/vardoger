@@ -22,15 +22,45 @@ def _as_project(dir_: Path) -> Path:
     return dir_
 
 
-def test_creates_fenced_section_in_file():
+def test_new_project_uses_current_rules_directory(tmp_path: Path) -> None:
+    project = _as_project(tmp_path / "proj")
+
+    path = write_cline_rules("body", scope="project", project_path=project)
+
+    assert path == project / ".cline" / "rules" / "vardoger.md"
+    assert path.read_text(encoding="utf-8") == "body"
+    assert not (project / ".clinerules").exists()
+    assert read_cline_rules(scope="project", project_path=project) == "body"
+
+    write_cline_rules("second", scope="project", project_path=project)
+    assert path.read_text(encoding="utf-8") == "second"
+
+    assert clear_cline_rules(scope="project", project_path=project) is True
+    assert not path.exists()
+    assert clear_cline_rules(scope="project", project_path=project) is False
+
+
+def test_existing_current_rules_file_wins_over_later_legacy_file(tmp_path: Path) -> None:
+    project = _as_project(tmp_path / "proj")
+    path = write_cline_rules("first", scope="project", project_path=project)
+    (project / ".clinerules").write_text("# Team rules\n", encoding="utf-8")
+
+    assert write_cline_rules("second", scope="project", project_path=project) == path
+    assert path.read_text(encoding="utf-8") == "second"
+    assert (project / ".clinerules").read_text(encoding="utf-8") == "# Team rules\n"
+
+
+def test_creates_fenced_section_in_existing_legacy_file():
     with tempfile.TemporaryDirectory() as tmp:
         project = _as_project(Path(tmp))
+        (project / ".clinerules").write_text("# Team rules\n")
         path = write_cline_rules("body", scope="project", project_path=project)
         assert path == project / ".clinerules"
         text = path.read_text()
         assert "<!-- vardoger:start -->" in text
         assert "body" in text
         assert "<!-- vardoger:end -->" in text
+        assert not (project / ".cline").exists()
 
 
 def test_replaces_existing_section():
@@ -78,6 +108,7 @@ def test_clear_preserves_user_content():
 def test_clear_removes_file_when_only_vardoger():
     with tempfile.TemporaryDirectory() as tmp:
         project = _as_project(Path(tmp))
+        (project / ".clinerules").write_text("")
         write_cline_rules("body", scope="project", project_path=project)
         assert clear_cline_rules(scope="project", project_path=project) is True
         assert not (project / ".clinerules").is_file()
@@ -155,10 +186,10 @@ def test_accepts_nested_subdir_of_project(tmp_path: Path) -> None:
     nested.mkdir(parents=True)
     output = write_cline_rules("body", scope="project", project_path=nested)
     assert output.is_file()
-    # .clinerules lands at the supplied ``nested`` path, not at the detected
+    # Rules land at the supplied ``nested`` path, not at the detected
     # project root — the validator's job is "is this inside a project?",
     # not "relocate the write".
-    assert output == nested / ".clinerules"
+    assert output == nested / ".cline" / "rules" / "vardoger.md"
 
 
 def test_find_project_root_detects_git(tmp_path: Path) -> None:
