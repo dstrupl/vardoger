@@ -8,6 +8,7 @@ Handles post-install registration for each supported platform:
   - Codex: creates plugin directory and registers in marketplace.json
   - OpenClaw: installs analysis skill to ~/.openclaw/skills/vardoger/
   - Windsurf: installs a native skill and prepares the global rules file
+  - Cline: installs a native skill and prepares the global rules directory
   - Devin: installs a native skill and prepares supported ATIF imports/rules
 """
 
@@ -19,7 +20,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from vardoger import __version__
-from vardoger.config import CopilotConfig
+from vardoger.config import ClineConfig, CopilotConfig
 from vardoger.models import (
     ClaudePluginManifest,
     CodexMarketplace,
@@ -96,11 +97,13 @@ _PLATFORM_LABELS: dict[str, str] = {
     "codex": "Codex",
     "openclaw": "OpenClaw",
     "windsurf": "Windsurf",
+    "cline": "Cline",
     "devin": "Devin Local",
 }
 
 _PLATFORM_SKILL_NAMES: dict[str, str] = {
     "windsurf": "vardoger-analyze",
+    "cline": "vardoger-analyze",
 }
 
 
@@ -331,15 +334,25 @@ def setup_windsurf() -> None:
 
 
 def setup_cline() -> None:
-    """Prepare Cline's documented user-global rules directory."""
+    """Install the Cline skill and prepare the user-global rules directory.
+
+    Cline scans ``<cline-dir>/skills/<name>/SKILL.md`` for user skills
+    (``CLINE_DIR`` relocates ``~/.cline``).
+    """
     rules_dir = cline_global_rules_dir()
     rules_dir.mkdir(parents=True, exist_ok=True)
 
+    skill_dir = ClineConfig.from_env().skills_dir / _PLATFORM_SKILL_NAMES["cline"]
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(_render_skill("cline"), encoding="utf-8")
+
     print(f"Prepared Cline global rules directory at {rules_dir}")
+    print(f"Installed Cline skill at {skill_dir}")
     print("Run `vardoger analyze --platform cline` to generate a user-wide")
     print("personalization in `vardoger.md`.")
     print("For project-only rules, pass `--scope project --project .`; the writer")
-    print("will preserve Cline's existing `.clinerules` file-or-directory layout.")
+    print("uses `.cline/rules/vardoger.md` unless the project already has a")
+    print("legacy `.clinerules` file or directory, which it preserves.")
     print()
     _print_getting_started()
 
