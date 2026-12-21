@@ -8,8 +8,10 @@ OpenClaw versions before 2.0 stored session transcripts at:
 OpenClaw 2.0 stores canonical sessions in per-agent SQLite databases. Vardoger
 detects that layout but deliberately does not query OpenClaw's private tables.
 Current history is available through explicit opt-in calls to the official
-``openclaw gateway call`` CLI, using only ``sessions.list`` and
-``chat.history``.
+``openclaw gateway call`` CLI, using only the ``operator.read`` methods
+``sessions.list``, ``chat.history``, and ``chat.message.get``. The last one
+recovers rows that ``chat.history`` marks with ``__openclaw.truncated``, the
+same way OpenClaw's own Control UI rebuilds a complete transcript.
 
 Each line is a JSON object with:
   - id: unique message identifier
@@ -27,6 +29,7 @@ import logging
 # This adapter invokes a fixed OpenClaw CLI argv and never enables a shell.
 import subprocess  # nosec B404
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TypeVar
 
@@ -38,6 +41,9 @@ from vardoger.models import (
     OpenClawEntry,
     OpenClawGatewayHistoryParams,
     OpenClawGatewayHistoryResult,
+    OpenClawGatewayMessage,
+    OpenClawGatewayMessageGetParams,
+    OpenClawGatewayMessageGetResult,
     OpenClawGatewaySession,
     OpenClawGatewaySessionsParams,
     OpenClawGatewaySessionsResult,
@@ -50,6 +56,9 @@ GATEWAY_SESSION_PAGE_SIZE = 100
 GATEWAY_HISTORY_PAGE_SIZE = 1000
 GATEWAY_HISTORY_MAX_CHARS = 500_000
 GATEWAY_TIMEOUT_MS = 10_000
+# Mirrors OpenClaw's CHAT_MESSAGE_MAX_CHARS, the cap the Control UI requests
+# when it recovers a truncated history row through chat.message.get.
+GATEWAY_MESSAGE_MAX_CHARS = 8_000_000
 GATEWAY_FULL_READ_REQUIRED = (
     "OpenClaw Gateway history currently requires a full read because Vardoger "
     "has not yet migrated file checkpoints to stable Gateway message anchors. "
@@ -72,6 +81,15 @@ OpenClawHistoryBackend = Literal["sqlite", "legacy-jsonl", "none"]
 
 class UnsupportedOpenClawHistoryError(RuntimeError):
     """Raised when current OpenClaw history needs its supported accessor."""
+
+
+@dataclass
+class _TruncationStats:
+    """Counts truncated Gateway rows and how many were recovered in one read."""
+
+    truncated: int = 0
+    recovered: int = 0
+    recovery_unavailable: bool = False
 
 
 def detect_openclaw_history_backend(
@@ -184,14 +202,19 @@ def read_openclaw_gateway_history(
 
     The caller must opt in before reaching this function.  The command never
     supplies a URL, token, or password: the official CLI resolves its configured
-    target and authentication.  Only the two read RPCs named below are
-    invoked.
+    target and authentication.  Only the ``operator.read`` RPCs
+    ``sessions.list``, ``chat.history``, and ``chat.message.get`` are invoked.
+
+    Rows that ``chat.history`` marks as truncated are re-read in full through
+    ``chat.message.get``. When that recovery fails or the method is
+    unavailable, the partial text is kept and a count-only warning is logged.
     """
     call = gateway_call or _gateway_call
     sessions = _read_gateway_sessions(call)
+    stats = _TruncationStats()
     conversations: list[Conversation] = []
     for session in sessions:
-        messages = _read_gateway_messages(call, session.key, session.agentId)
+        messages = _read_gateway_messages(call, session, stats)
         if not messages:
             continue
         conversations.append(
@@ -204,6 +227,14 @@ def read_openclaw_gateway_history(
             )
         )
     logger.info("OpenClaw Gateway: found %d conversations", len(conversations))
+    if stats.truncated > stats.recovered:
+        logger.warning(
+            "OpenClaw Gateway: kept partial text for %d of %d truncated messages "
+            "(chat.message.get recovery %s).",
+            stats.truncated - stats.recovered,
+            stats.truncated,
+            "unavailable" if stats.recovery_unavailable else "incomplete",
+        )
     return conversations
 
 
@@ -254,8 +285,8 @@ def _read_gateway_sessions(
 
 def _read_gateway_messages(
     call: Callable[[str, BaseModel], str],
-    session_key: str,
-    agent_id: str,
+    session: OpenClawGatewaySession,
+    stats: _TruncationStats,
 ) -> list[Message]:
     pages: list[list[Message]] = []
     offset = 0
@@ -265,8 +296,8 @@ def _read_gateway_messages(
             raise UnsupportedOpenClawHistoryError(GATEWAY_REPEATED_OFFSET)
         seen_offsets.add(offset)
         params = OpenClawGatewayHistoryParams(
-            sessionKey=session_key,
-            agentId=agent_id or None,
+            sessionKey=session.key,
+            agentId=session.agentId or None,
             limit=GATEWAY_HISTORY_PAGE_SIZE,
             offset=offset,
             maxChars=GATEWAY_HISTORY_MAX_CHARS,
@@ -280,8 +311,13 @@ def _read_gateway_messages(
         for row in result.messages:
             if row.role not in ("user", "assistant") or row.openclaw.kind:
                 continue
+            message = row
+            if row.openclaw.truncated:
+                message = _recover_truncated_row(
+                    call, row, session, result.sessionId or session.sessionId, stats
+                )
             content = extract_text(
-                row.content,
+                message.content,
                 text_types=("text", "input_text", "output_text"),
             ).strip()
             if content:
@@ -293,6 +329,44 @@ def _read_gateway_messages(
             raise UnsupportedOpenClawHistoryError(GATEWAY_BROKEN_PAGINATION)
         offset = result.nextOffset
     return [message for page in pages for message in page]
+
+
+def _recover_truncated_row(
+    call: Callable[[str, BaseModel], str],
+    row: OpenClawGatewayMessage,
+    session: OpenClawGatewaySession,
+    session_id: str,
+    stats: _TruncationStats,
+) -> OpenClawGatewayMessage:
+    """Return the full message for a truncated row, or the row itself on failure.
+
+    A Gateway or CLI failure marks recovery unavailable for the rest of the
+    read so an OpenClaw build without ``chat.message.get`` costs one call.
+    """
+    stats.truncated += 1
+    if stats.recovery_unavailable or not row.openclaw.id or not session_id:
+        return row
+    params = OpenClawGatewayMessageGetParams(
+        sessionKey=session.key,
+        agentId=session.agentId or None,
+        sessionId=session_id,
+        messageId=row.openclaw.id,
+        maxChars=GATEWAY_MESSAGE_MAX_CHARS,
+    )
+    try:
+        result = _validate_gateway_result(
+            OpenClawGatewayMessageGetResult,
+            call("chat.message.get", params),
+            "chat.message.get",
+        )
+    except UnsupportedOpenClawHistoryError:
+        stats.recovery_unavailable = True
+        return row
+    full = result.message
+    if not result.ok or full is None or full.openclaw.truncated or full.role != row.role:
+        return row
+    stats.recovered += 1
+    return full
 
 
 def _gateway_call(method: str, params: BaseModel) -> str:

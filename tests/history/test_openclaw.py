@@ -222,6 +222,182 @@ def test_gateway_reader_uses_supported_read_methods_and_orders_pages() -> None:
     ]
 
 
+def _truncation_gateway(history_rows: list[dict], message_get) -> tuple[list, object]:
+    """Build a fake Gateway with one session whose single page is ``history_rows``."""
+    calls: list[tuple[str, dict]] = []
+
+    def gateway_call(method: str, params) -> str:
+        values = params.model_dump(exclude_none=True)
+        calls.append((method, values))
+        if method == "sessions.list":
+            return json.dumps(
+                {"sessions": [{"key": "agent:main:one", "sessionId": "s1", "agentId": "main"}]}
+            )
+        if method == "chat.history":
+            return json.dumps({"messages": history_rows, "hasMore": False, "sessionId": "s1"})
+        return message_get(values)
+
+    return calls, gateway_call
+
+
+def _expected_conversation(*messages: Message) -> list[Conversation]:
+    return [
+        Conversation(
+            messages=list(messages),
+            platform="openclaw",
+            project="main",
+            session_id="s1",
+            source_path=None,
+        )
+    ]
+
+
+def test_gateway_reader_recovers_truncated_row() -> None:
+    rows = [
+        {"role": "user", "content": "Partial que", "__openclaw": {"id": "m1", "truncated": True}},
+        {"role": "assistant", "content": "Short answer", "__openclaw": {"id": "m2"}},
+    ]
+    calls, gateway_call = _truncation_gateway(
+        rows,
+        lambda _values: json.dumps(
+            {
+                "ok": True,
+                "message": {
+                    "role": "user",
+                    "content": [{"type": "text", "text": "Partial question, now complete"}],
+                    "__openclaw": {"id": "m1"},
+                },
+            }
+        ),
+    )
+
+    conversations = read_openclaw_gateway_history(gateway_call)
+
+    assert conversations == _expected_conversation(
+        Message(role="user", content="Partial question, now complete"),
+        Message(role="assistant", content="Short answer"),
+    )
+    assert calls[-1] == (
+        "chat.message.get",
+        {
+            "sessionKey": "agent:main:one",
+            "agentId": "main",
+            "sessionId": "s1",
+            "messageId": "m1",
+            "maxChars": 8_000_000,
+        },
+    )
+
+
+def test_gateway_reader_keeps_partial_text_when_recovery_is_refused(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    rows = [
+        {
+            "role": "user",
+            "content": "First partial",
+            "__openclaw": {"id": "m1", "truncated": True},
+        },
+        {
+            "role": "user",
+            "content": "Second partial",
+            "__openclaw": {"id": "m2", "truncated": True},
+        },
+    ]
+    calls, gateway_call = _truncation_gateway(
+        rows, lambda _values: '{"ok": false, "unavailableReason": "not_found"}'
+    )
+
+    with caplog.at_level("WARNING", logger="vardoger.history.openclaw"):
+        conversations = read_openclaw_gateway_history(gateway_call)
+
+    assert conversations == _expected_conversation(
+        Message(role="user", content="First partial"),
+        Message(role="user", content="Second partial"),
+    )
+    assert [method for method, _values in calls].count("chat.message.get") == 2
+    assert [r.getMessage() for r in caplog.records] == [
+        "OpenClaw Gateway: kept partial text for 2 of 2 truncated messages "
+        "(chat.message.get recovery incomplete)."
+    ]
+
+
+def test_gateway_reader_stops_recovery_after_gateway_failure(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    rows = [
+        {
+            "role": "user",
+            "content": "First partial",
+            "__openclaw": {"id": "m1", "truncated": True},
+        },
+        {
+            "role": "user",
+            "content": "Second partial",
+            "__openclaw": {"id": "m2", "truncated": True},
+        },
+    ]
+
+    def failing_message_get(_values: dict) -> str:
+        message = "chat.message.get failed"
+        raise UnsupportedOpenClawHistoryError(message)
+
+    calls, gateway_call = _truncation_gateway(rows, failing_message_get)
+
+    with caplog.at_level("WARNING", logger="vardoger.history.openclaw"):
+        conversations = read_openclaw_gateway_history(gateway_call)
+
+    assert conversations == _expected_conversation(
+        Message(role="user", content="First partial"),
+        Message(role="user", content="Second partial"),
+    )
+    assert [method for method, _values in calls].count("chat.message.get") == 1
+    assert [r.getMessage() for r in caplog.records] == [
+        "OpenClaw Gateway: kept partial text for 2 of 2 truncated messages "
+        "(chat.message.get recovery unavailable)."
+    ]
+
+
+def test_gateway_reader_rejects_recovered_message_that_is_still_truncated() -> None:
+    rows = [{"role": "user", "content": "Partial", "__openclaw": {"id": "m1", "truncated": True}}]
+    _calls, gateway_call = _truncation_gateway(
+        rows,
+        lambda _values: json.dumps(
+            {
+                "ok": True,
+                "message": {
+                    "role": "user",
+                    "content": "Still partial",
+                    "__openclaw": {"id": "m1", "truncated": True},
+                },
+            }
+        ),
+    )
+
+    assert read_openclaw_gateway_history(gateway_call) == _expected_conversation(
+        Message(role="user", content="Partial")
+    )
+
+
+def test_gateway_reader_does_not_recover_untruncated_rows(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    rows = [{"role": "user", "content": "Complete", "__openclaw": {"id": "m1"}}]
+
+    def unexpected(_values: dict) -> str:
+        message = "chat.message.get must not be called"
+        raise AssertionError(message)
+
+    calls, gateway_call = _truncation_gateway(rows, unexpected)
+
+    with caplog.at_level("WARNING", logger="vardoger.history.openclaw"):
+        conversations = read_openclaw_gateway_history(gateway_call)
+
+    assert conversations == _expected_conversation(Message(role="user", content="Complete"))
+    assert [method for method, _values in calls] == ["sessions.list", "chat.history"]
+    assert caplog.records == []
+
+
 def test_gateway_reader_rejects_broken_pagination() -> None:
     def gateway_call(method: str, _params) -> str:
         if method == "sessions.list":
