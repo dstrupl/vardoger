@@ -18,6 +18,7 @@ import logging
 import sys
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 from vardoger.analyze import analyze
@@ -27,7 +28,7 @@ from vardoger.feedback import detect_edits
 from vardoger.history.claude_code import read_claude_code_history
 from vardoger.history.codex import read_codex_history
 from vardoger.history.cursor import read_cursor_history
-from vardoger.history.models import Conversation
+from vardoger.history.models import Conversation, HistorySource
 from vardoger.legacy import WINDSURF_LEGACY_LABEL
 from vardoger.models import CompiledProfile, FeedbackEvent, HookOutput, SessionStartContext
 from vardoger.personalization import annotate_tentative, parse_personalization
@@ -103,7 +104,47 @@ def _make_file_filter(
     return _filter, stats
 
 
+def _make_source_filter(
+    checkpoint: CheckpointStore | None,
+    platform_key: str,
+    since_seconds: float | None,
+    stats: dict[str, int],
+) -> Callable[[HistorySource], bool]:
+    """Build a keyed-source filter that shares ``stats`` with the file filter.
+
+    Used by hosts that serve history through a CLI or API: each session is
+    described by a :class:`HistorySource` key and fingerprint instead of a
+    file path, and ``modified_at`` replaces the file mtime for ``--since``.
+    """
+    now = datetime.now(UTC)
+
+    def _filter(source: HistorySource) -> bool:
+        if (
+            since_seconds is not None
+            and source.modified_at is not None
+            and (now - source.modified_at).total_seconds() > since_seconds
+        ):
+            stats["skipped_mtime"] += 1
+            return False
+
+        if checkpoint and not checkpoint.is_changed_key(
+            platform_key, source.key, source.fingerprint
+        ):
+            stats["skipped_hash"] += 1
+            return False
+
+        stats["accepted"] += 1
+        return True
+
+    return _filter
+
+
 _FileFilter = Callable[[Path, str], bool]
+_SourceFilter = Callable[[HistorySource], bool]
+
+# Platforms whose readers take ``source_filter`` (keyed checkpoints) instead
+# of ``file_filter`` (file-content checkpoints).
+_KEYED_SOURCE_PLATFORMS: frozenset[str] = frozenset()
 
 
 def _cursor_reader(file_filter: _FileFilter | None = None) -> list[Conversation]:
@@ -201,10 +242,12 @@ def _read_conversations(
         since_seconds = since_days * 86400
 
     file_filter, stats = _make_file_filter(checkpoint, platform_key, since_seconds)
-    filter_fn = None if full else file_filter
-
     reader = _history_reader(platform)
-    conversations = reader(file_filter=filter_fn)
+    if platform in _KEYED_SOURCE_PLATFORMS:
+        source_filter = _make_source_filter(checkpoint, platform_key, since_seconds, stats)
+        conversations = reader(source_filter=None if full else source_filter)
+    else:
+        conversations = reader(file_filter=None if full else file_filter)
     return conversations, checkpoint, stats
 
 
@@ -325,16 +368,26 @@ def _source_resolver(platform: str) -> Callable[[str], Path]:
 def _save_checkpoint(
     checkpoint: CheckpointStore | None, conversations: list[Conversation], platform: str
 ) -> None:
-    """Record processed conversations in the checkpoint store."""
+    """Record processed conversations in the checkpoint store.
+
+    Conversations from keyed sources carry a ``source_fingerprint`` and are
+    recorded by key; all others are recorded by hashing their source file.
+    """
     if not checkpoint:
         return
     platform_key = PLATFORM_KEY[platform]
-    resolve = _source_resolver(platform)
+    resolve: Callable[[str], Path] | None = None
     for conv in conversations:
-        if conv.source_path:
-            abs_path = resolve(conv.source_path)
-            if abs_path.is_file():
-                checkpoint.record(platform_key, conv.source_path, abs_path)
+        if not conv.source_path:
+            continue
+        if conv.source_fingerprint is not None:
+            checkpoint.record_key(platform_key, conv.source_path, conv.source_fingerprint)
+            continue
+        if resolve is None:
+            resolve = _source_resolver(platform)
+        abs_path = resolve(conv.source_path)
+        if abs_path.is_file():
+            checkpoint.record(platform_key, conv.source_path, abs_path)
     checkpoint.save()
 
 
@@ -559,8 +612,6 @@ def _run_write(args: argparse.Namespace) -> None:
 
 
 def _run_feedback(args: argparse.Namespace) -> None:
-    from datetime import UTC, datetime
-
     platform = args.platform
     action = args.action
     scope = args.scope

@@ -309,3 +309,24 @@ def test_windsurf_status_is_labelled_legacy(tmp_path):
         changed_conversations=0,
         reason=f"never generated — run vardoger to personalize; {WINDSURF_LEGACY_LABEL}",
     )
+
+
+def test_keyed_sources_count_new_and_changed(tmp_path, monkeypatch):
+    from vardoger.history.models import HistorySource
+
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("codex", "keyed/unchanged", "a:1")
+    store.record_key("codex", "keyed/changed", "b:1")
+    store.record_generation("codex", conversations_analyzed=2, output_path="/out")
+    sources = [
+        HistorySource(key="keyed/unchanged", fingerprint="a:1"),
+        HistorySource(key="keyed/changed", fingerprint="b:2"),
+        HistorySource(key="keyed/new", fingerprint="c:1"),
+    ]
+    monkeypatch.setattr(
+        "vardoger.staleness._keyed_source_discovery", lambda: {"codex": lambda: sources}
+    )
+
+    report = check_staleness("codex", checkpoint=store)
+
+    assert (report.new_conversations, report.changed_conversations) == (1, 1)

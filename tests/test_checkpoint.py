@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
-from vardoger.checkpoint import CheckpointStore, file_hash
+from vardoger.checkpoint import CheckpointStore, content_hash, file_hash
 
 
 def _write_file(path: Path, content: str) -> None:
@@ -352,3 +352,46 @@ def test_generation_metadata_per_platform():
         assert claude_gen is not None
         assert claude_gen.conversations_analyzed == 10
         assert store2.get_generation("codex") is None
+
+
+def test_unrecorded_key_is_changed(tmp_path: Path) -> None:
+    store = CheckpointStore(state_dir=tmp_path)
+
+    assert store.is_changed_key("opencode", "opencode/session/s1", "s1:100")
+
+
+def test_recorded_key_with_same_fingerprint_is_unchanged_after_reload(tmp_path: Path) -> None:
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("opencode", "opencode/session/s1", "s1:100")
+    store.save()
+
+    reloaded = CheckpointStore(state_dir=tmp_path)
+
+    assert not reloaded.is_changed_key("opencode", "opencode/session/s1", "s1:100")
+
+
+def test_recorded_key_with_new_fingerprint_is_changed(tmp_path: Path) -> None:
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("opencode", "opencode/session/s1", "s1:100")
+
+    assert store.is_changed_key("opencode", "opencode/session/s1", "s1:200")
+
+
+def test_record_key_stores_fingerprint_hash_in_existing_schema(tmp_path: Path) -> None:
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("opencode", "opencode/session/s1", "s1:100")
+    store.save()
+
+    data = json.loads((tmp_path / "state.json").read_text())
+
+    assert data["version"] == 3
+    assert data["checkpoints"]["opencode"]["opencode/session/s1"]["sha256"] == content_hash(
+        "s1:100"
+    )
+
+
+def test_keyed_checkpoints_are_platform_scoped(tmp_path: Path) -> None:
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("opencode", "session/s1", "s1:100")
+
+    assert store.is_changed_key("openclaw", "session/s1", "s1:100")
