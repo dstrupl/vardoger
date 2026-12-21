@@ -6,6 +6,60 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-21
+
+This patch release fixes history parsing regressions found by the 2026-12-21
+host-compatibility audit, follows host directory overrides and renamed
+products, and updates dependencies with security advisories.
+
+### Fixed
+
+- Claude Code: parse assistant messages again. Current transcript lines carry
+  `usage` and nullable fields that the message model rejected, so every
+  assistant turn was silently dropped and only user messages reached analysis.
+- Claude Code and Codex: drop host-injected "user" turns (instruction files,
+  environment context, reminders, notifications, slash-command plumbing,
+  loaded skill bodies, compaction summaries) and any text that embeds
+  Vardoger's own output, so analysis sees only what the user wrote.
+- Cline: read Cline 4.x session history from
+  `~/.cline/data/sessions/<id>/<id>.messages.json` and pre-SDK
+  `~/.cline/data/tasks/`, alongside the legacy VS Code task storage,
+  de-duplicated by task id. Subagent transcripts and the session index
+  database are never read.
+- Grok Build (formerly Cursor): skip subagent transcripts, whose "user" turns
+  are written by the parent agent.
+- Legacy Windsurf: stop writing `~/.codeium/windsurf/memories/global_rules.md`,
+  which Devin Desktop does not load since Cascade was removed. Global writes
+  now go to the Devin Local block in `~/.config/devin/AGENTS.md`, project
+  rules gain `trigger: always_on` frontmatter, and clearing removes the
+  obsolete global block.
+- OpenClaw: recover Gateway history rows flagged as truncated through
+  `chat.message.get`, keeping the partial text with a counts-only warning when
+  recovery is refused or unavailable.
+
+### Changed
+
+- Honor `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, and
+  `CLINE_SESSION_DATA_DIR` for history discovery and user-global rules.
+- Codex: read archived rollouts, record each rollout's working directory as
+  its project, and warn when `AGENTS.override.md` would hide the Vardoger
+  section.
+- Cline: new projects receive `.cline/rules/vardoger.md` (existing
+  `.clinerules` layouts are still used), and `vardoger setup cline` installs a
+  `vardoger-analyze` skill under `~/.cline/skills/`.
+- `vardoger setup windsurf` prints a deprecation notice and runs the Devin
+  Local setup; the `windsurf` slug remains accepted.
+- Label the `cursor` target "Grok Build (formerly Cursor)".
+- Codex plugin: move OpenAI listing metadata into `extensions.com.openai` in
+  the portable manifest and mark the plugin `requires_local_executor` for the
+  Skills-only desktop directory path; the submission builder rejects drift
+  between the inline extension and the compatibility overlay.
+
+### Security
+
+- Bump certifi to 2026.11.20 and PyJWT to 2.15.1 to resolve open advisories,
+  including two critical ones.
+
 ### Documentation
 
 - Record disposable-profile acceptance of the OpenClaw 2026.9.6 Gateway
@@ -22,19 +76,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   continue).
 - Correct the ClawHub record: the frozen listing exposes 0.3.2 with a clean
   moderation verdict, not a 0.3.1 regression; the MIT-0 conflict remains.
-
-### Known issues (0.4.0)
-
-- Claude Code: assistant messages are dropped because real transcript lines
-  fail entry validation; only user messages reach analysis.
-- Cline: history written by Cline 4.x under `~/.cline/data/` is not read.
-- Codex: host-injected text (`AGENTS.md` instruction wrappers,
-  `<environment_context>`, and Vardoger's own block) is counted as user input.
-- Grok Build (formerly Cursor): subagent transcripts are counted as user
-  conversations.
-- Legacy Windsurf: the global `~/.codeium/windsurf/memories/global_rules.md`
-  target is obsolete; Devin does not import it.
-- Open Dependabot alerts for certifi and PyJWT.
 
 ## [0.4.0] — 2026-09-27
 
