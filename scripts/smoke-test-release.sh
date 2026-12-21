@@ -1,58 +1,64 @@
 #!/usr/bin/env bash
 #
-# Post-release smoke test for the PyPI 0.1.0 publish (Milestone 2 of the
-# Phase 4 marketplace release plan).
-#
-# Runs in a clean pipx venv so we verify the real published wheel, not a
-# local checkout. Each `vardoger setup <platform>` is exercised against a
-# throwaway $HOME so this script is safe to run repeatedly.
-#
-# Usage: bash scripts/smoke-test-release.sh [version]
-#     version defaults to the latest release on PyPI.
+# Smoke test an installed Vardoger package in an isolated pipx environment.
+# Usage: bash scripts/smoke-test-release.sh [version-or-wheel]
+# With no argument, use the latest release on PyPI. A local wheel exercises
+# the current setup targets even before its version is bumped for release.
 
 set -euo pipefail
 
-VERSION="${1:-}"
+RELEASE="${1:-}"
 
 if ! command -v pipx >/dev/null 2>&1; then
     echo "pipx is required: https://pipx.pypa.io/stable/installation/" >&2
     exit 1
 fi
 
-TMP_HOME="$(mktemp -d)"
-trap 'rm -rf "$TMP_HOME"' EXIT
+TMP_ROOT="$(mktemp -d)"
+trap 'rm -rf "$TMP_ROOT"' EXIT
+SMOKE_HOME="$TMP_ROOT/home"
+mkdir -p "$SMOKE_HOME"
 
-echo "================================================"
-echo " vardoger smoke test"
-echo "================================================"
-echo "  temp HOME: $TMP_HOME"
-echo ""
+export PIPX_HOME="$TMP_ROOT/pipx"
+export PIPX_BIN_DIR="$TMP_ROOT/bin"
+export PIPX_MAN_DIR="$TMP_ROOT/man"
 
-INSTALL_TARGET="vardoger"
-if [[ -n "$VERSION" ]]; then
-    INSTALL_TARGET="vardoger==$VERSION"
+case "$RELEASE" in
+    "") INSTALL_TARGET="vardoger" ;;
+    *.whl) INSTALL_TARGET="$RELEASE" ;;
+    *) INSTALL_TARGET="vardoger==$RELEASE" ;;
+esac
+
+echo "[install] $INSTALL_TARGET"
+pipx install "$INSTALL_TARGET" >/dev/null
+INSTALLED_VERSION="$(pipx runpip vardoger show vardoger | awk '/^Version:/ {print $2}')"
+echo "[version] $INSTALLED_VERSION"
+
+setup_platforms() {
+    local platform
+    for platform in "$@"; do
+        echo "[setup] $platform"
+        env -i HOME="$SMOKE_HOME" PATH="$PATH" "$PIPX_BIN_DIR/vardoger" setup "$platform" >/dev/null
+    done
+}
+
+setup_platforms cursor claude-code codex openclaw
+if [[ "$RELEASE" == *.whl || ! "$INSTALLED_VERSION" =~ ^0\.[0-4]([^0-9]|$) ]]; then
+    setup_platforms pi vscode opencode
+    for artifact in \
+        .pi/agent/skills/vardoger-analyze/SKILL.md \
+        .pi/agent/prompts/vardoger.md \
+        .copilot/skills/vardoger-analyze/SKILL.md \
+        .config/opencode/skills/vardoger-analyze/SKILL.md \
+        .config/opencode/commands/vardoger.md; do
+        if [[ ! -s "$SMOKE_HOME/$artifact" ]]; then
+            echo "Setup did not write $artifact" >&2
+            exit 1
+        fi
+    done
+    test -d "$SMOKE_HOME/.vardoger/imports/vscode"
 fi
 
-echo "[1/6] pipx install $INSTALL_TARGET"
-pipx install --force "$INSTALL_TARGET" >/dev/null
-echo "  installed"
-echo ""
-
-echo "[2/6] installed version"
-pipx runpip vardoger show vardoger | awk '/^Version:/ {print "  " $0}'
-echo ""
-
-for platform in cursor claude-code codex openclaw; do
-    echo "[setup $platform] HOME=$TMP_HOME vardoger setup $platform"
-    HOME="$TMP_HOME" vardoger setup "$platform" >/dev/null
-    echo "  ok"
-done
-echo ""
-
-echo "[6/6] Verify artifacts written under temp HOME"
-find "$TMP_HOME" -maxdepth 6 \( -name "mcp.json" -o -name "plugin.json" -o -name "SKILL.md" -o -name "marketplace.json" \) | sort
-echo ""
-
-echo "================================================"
-echo " smoke test passed"
-echo "================================================"
+echo "[artifacts] Setup output under temp HOME"
+find "$SMOKE_HOME" -maxdepth 6 \( -name "mcp.json" -o -name "plugin.json" -o -name "SKILL.md" -o -name "marketplace.json" \) | sort
+echo "Smoke test passed"

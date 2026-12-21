@@ -856,20 +856,39 @@ status live in [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
 - [ ] Release 0.5.0, then republish the MCP Registry entry and bump the
   Copilot PR #56, McpMux, and pi package distributions.
 
-**Status at the end of the 2026-12-21 session.** 0.4.1 is released (PyPI,
+**Earlier 2026-12-21 handoff.** 0.4.1 is released (PyPI,
 GitHub release, Official MCP Registry). The fence helper, pi, VS Code
 Copilot, and OpenCode are merged on `main` (566 tests, 93% coverage) but
-unreleased; README platform lists are intentionally left for the 0.5.0
-release PR. Antigravity, Junie/Air, Warp, and `grok` have no local sample
-history: the next step is rules, skill, and setup support from their
-documentation, adding history readers once a short sample session exists
-on the maintainer's machine (Junie in Air is the easiest to produce).
-Open follow-ups: per-run export caching for large OpenCode histories,
-OpenCode forked sessions, a VS Code–only skill folder (the shared
-`~/.copilot/skills` also shows the skill in Copilot CLI), `opencode` and
-`pi` in `plugins/docker-mcp/server.yaml`, the mcpmux `auth.instructions`
-wording, `plugins/opencode/` README, `scripts/smoke-test-release.sh`, and
-README/`plugins/_shared/README.md` host lists.
+unreleased. The README platform lists will be updated in the 0.5.0 release
+PR. Antigravity, Junie/Air, Warp, and the `grok` terminal app are deferred
+until an install is available for local verification.
+
+**Local verification follow-up (2026-12-21):**
+
+- [x] Pi 1.10.0 discovers the skill and `/vardoger` from both setup and
+  the packed npm package. Its MCP connection lists all nine tools. A Pi
+  write and clear round trip preserves the Codex block in a shared
+  `AGENTS.md`.
+- [x] VS Code 1.146 reads local-harness sessions. Copilot CLI 1.0.88 reads
+  local sessions and a native `copilot sessions import` result. Both setup
+  orders preserve the shared instructions. The shared skill chooses the
+  history source before running the workflow.
+- [x] OpenCode 2.6.6 discovers the installed skill and `/vardoger` in a
+  disposable profile. Vardoger resolves the bundled macOS CLI when the
+  standalone CLI is outside `PATH`. Synthetic sessions verify history opt-in,
+  subagent filtering, and skipping unchanged sessions with readable messages.
+- [x] Claude Code reads assistant turns from local transcripts and drops
+  recognized host-injected user turns. Codex reads both active and archived
+  local rollouts. A scratch project verified fenced-rule replacement,
+  clearing, and the `AGENTS.override.md` warning.
+- [x] Extend the release smoke test to install a local wheel in an isolated
+  pipx environment and verify the Pi, VS Code, and OpenCode setup artifacts.
+
+Open follow-ups include repeated exports across separate OpenCode CLI
+invocations, deduplication of copied turns in OpenCode forks, and
+deduplication of VS Code Local sessions against their exports. Distribution
+follow-ups cover the Docker MCP host list, McpMux auth instructions, the
+OpenCode plugin README, and the main and shared plugin host lists.
 
 **Distribution:**
 
@@ -1036,12 +1055,14 @@ Cline ($CLINE_DIR, $CLINE_DATA_DIR, $CLINE_SESSION_DATA_DIR honored since 0.4.1)
   Skill:    ~/.cline/skills/vardoger-analyze/SKILL.md (since 0.4.1)
   Plugin:   Cline MCP Marketplace — install guide at plugins/cline/llms-install.md
 
-Planned hosts (0.5.0; none implemented yet):
+Implemented for 0.5.0 (unreleased):
   Pi:                 ~/.pi/agent/sessions/**/*.jsonl; ~/.pi/agent/AGENTS.md
   Copilot in VS Code: workspaceStorage/*/chatSessions/*.json[l] or Export Chat
                       JSON; same instruction files as the Copilot CLI writer
   OpenCode (V2):      `opencode session export` / `opencode api` only (private
                       SQLite never read); ~/.config/opencode/AGENTS.md
+
+Deferred hosts:
   Google Antigravity: ~/.gemini/antigravity*/brain/<id>/.system_generated/logs/transcript.jsonl;
                       ~/.gemini/config/rules/*.md, .agents/rules/
   JetBrains Junie/Air: ${JUNIE_HOME:-~/.junie}/sessions/*/events.jsonl;

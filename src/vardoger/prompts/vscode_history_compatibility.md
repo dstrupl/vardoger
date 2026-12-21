@@ -1,12 +1,13 @@
-## VS Code history sources
+## Choose the Copilot history source
 
-`--platform vscode` reads Copilot Chat sessions created with VS Code's Local
-harness and chats the user saved with "Chat: Export Chat..." into
-`~/.vardoger/imports/vscode/`. Sessions run with VS Code's default Copilot
-harness are stored by the GitHub Copilot CLI engine in
-`~/.copilot/session-state` and are analyzed with `--platform copilot`. Both
-platforms write the same fenced block in the Copilot instructions file.
+Choose the platform before the first `vardoger status` command.
 
-If `vardoger prepare --platform vscode` reports zero conversations, run
-`vardoger prepare --platform copilot` instead and complete the workflow with
-`--platform copilot`; do not look for undocumented history files.
+- Use `--platform copilot` for GitHub Copilot CLI or VS Code's default
+  Copilot harness. Both use the Copilot CLI history in `~/.copilot/session-state`.
+- Use `--platform vscode` for VS Code's Local harness or when the user asks to
+  analyze chats saved with "Chat: Export Chat..." into `~/.vardoger/imports/vscode/`.
+
+If you cannot tell which history the user wants, ask which source to use.
+Keep the chosen platform for every command in the workflow. The examples below
+use `vscode`. Substitute `copilot` throughout for Copilot CLI and the default
+Copilot harness. Both platforms write the same fenced instructions block.
