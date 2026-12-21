@@ -874,7 +874,7 @@ README/`plugins/_shared/README.md` host lists.
 **Distribution:**
 
 - [x] Rebase Copilot default-marketplace PR #56 and bump it to 0.4.1
-  (head `bf1bd897`, 2026-12-21).
+  (head `ad255dc6`, 2026-12-21).
 - [x] Publish 0.4.1 to the Official MCP Registry (`isLatest=true`).
 - [x] Re-pin Docker PR #2949 to 0.4.1 (upstream `docker/mcp-registry` is now
   archived, so it cannot merge).

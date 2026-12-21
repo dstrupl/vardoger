@@ -39,7 +39,8 @@ page records publication and listing state only.
    active with `isLatest=false`).
 2. **Copilot PR #56 now carries 0.4.1.** The single “Add Vardoger plugin”
    commit was amended to version 0.4.1 and pushed with a lease; head
-   `bf1bd897f633`. Upstream `main` had not moved (`b0216db`). The entry matches
+   `ad255dc60699` (committer identity then set to the public address used by
+   the author field). Upstream `main` had not moved (`b0216db`). The entry matches
    `plugins/copilot/marketplace-entry.json`; GitHub reports it mergeable and
    blocked only on required review.
 3. **docker/mcp-registry is archived.** The PR #2949 branch was rebased and
@@ -1110,7 +1111,7 @@ path.
 
 **Current status (verified 2026-12-21): entry bumped to 0.4.1; awaiting
 review.** After the 0.4.1 release the single commit was amended to version
-0.4.1 and pushed with a lease (head `bf1bd897f6336d34571151461741645983eada93`;
+0.4.1 and pushed with a lease (head `ad255dc606990fdd6af4e1180a33413d36e33e93`;
 upstream `main` unchanged at `b0216db`). Earlier the same day:
 Upstream merged #106 (Dataverse) on 2026-10-14, which left #56 conflicting.
 The branch was rebased with `--force-with-lease` onto upstream `main`
