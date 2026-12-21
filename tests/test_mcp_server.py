@@ -104,6 +104,30 @@ def test_vardoger_prepare_reports_unsupported_openclaw_backend(
     )
 
 
+def test_vardoger_prepare_reports_disabled_opencode_history(
+    fake_home: Path,
+    reset_mcp_cache: None,
+) -> None:
+    text = mcp_server.vardoger_prepare(platform="opencode")
+
+    assert text.startswith("vardoger: OpenCode history access is disabled.")
+    assert "VARDOGER_OPENCODE_HISTORY=1" in text
+
+
+def test_vardoger_compare_reports_opencode_history_error(
+    fake_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vardoger.checkpoint import CheckpointStore
+
+    store = CheckpointStore()
+    store.record_generation("opencode", conversations_analyzed=1, output_path="/out")
+    store.save()
+
+    text = mcp_server.vardoger_compare(platform="opencode")
+
+    assert text.startswith("vardoger: OpenCode history access is disabled.")
+
+
 def test_vardoger_prepare_reuses_cache(
     fake_home: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -244,3 +244,15 @@ def test_compare_returns_empty_when_never_personalized():
         assert comp.after is None
         assert comp.cutoff is None
         assert any("never personalized" in c for c in comp.caveats)
+
+
+def test_compare_never_personalized_does_not_read_history(monkeypatch, tmp_path):
+    def _fail(_platform):
+        message = "history must not be read without a cutoff"
+        raise AssertionError(message)
+
+    monkeypatch.setattr("vardoger.quality._read_conversations_for", _fail)
+
+    comp = compare("opencode", store=CheckpointStore(state_dir=tmp_path))
+
+    assert comp.caveats == ["never personalized — no cutoff to compare against"]

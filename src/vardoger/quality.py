@@ -249,6 +249,12 @@ def _vscode_history() -> list[Conversation]:
     return read_vscode_history()
 
 
+def _opencode_history() -> list[Conversation]:
+    from vardoger.history.opencode import read_opencode_history
+
+    return read_opencode_history()
+
+
 _HISTORY_DISPATCH = {
     "cursor": _cursor_history,
     "claude-code": _claude_code_history,
@@ -260,6 +266,7 @@ _HISTORY_DISPATCH = {
     "devin": _devin_history,
     "pi": _pi_history,
     "vscode": _vscode_history,
+    "opencode": _opencode_history,
 }
 
 
@@ -282,6 +289,7 @@ _PLATFORM_STATE_KEY = {
     "devin": "devin",
     "pi": "pi",
     "vscode": "vscode",
+    "opencode": "opencode",
 }
 
 
@@ -311,9 +319,9 @@ def compare(
     state_key = _PLATFORM_STATE_KEY[platform]
     record = store.get_generation(state_key)
 
-    if conversations is None:
-        conversations = _read_conversations_for(platform)
-
+    # History is read only when there is a cutoff to compare against, so
+    # never-personalized hosts (including opt-in ones such as OpenCode) are
+    # reported without touching their history.
     if record is None:
         return QualityComparison(
             platform=platform,
@@ -335,6 +343,8 @@ def compare(
             caveats=["invalid cutoff timestamp on latest generation"],
         )
 
+    if conversations is None:
+        conversations = _read_conversations_for(platform)
     before_convs, after_convs = _partition(conversations, cutoff, window_days)
     before = _metrics(before_convs)
     after = _metrics(after_convs)

@@ -63,6 +63,26 @@ def test_vscode_skill_points_copilot_harness_users_to_copilot_platform() -> None
     assert "vardoger prepare --platform vscode" in text
 
 
+def test_opencode_skill_explains_opt_in_cli_history() -> None:
+    text = analyze_skill_body("opencode", "OpenCode")
+
+    assert text.startswith("## OpenCode history access")
+    assert "never opens OpenCode's database" in text
+    assert "ask the user before enabling it" in text
+    assert "VARDOGER_OPENCODE_HISTORY=1" in text
+    assert "--platform opencode" in text
+
+
+def test_opencode_command_prompt_loads_skill() -> None:
+    from vardoger.prompts import opencode_command_prompt
+
+    text = opencode_command_prompt()
+
+    assert text.startswith("---\ndescription:")
+    assert "`vardoger-analyze` skill" in text
+    assert "$ARGUMENTS" in text
+
+
 def test_load_nonexistent_prompt():
     with pytest.raises(FileNotFoundError):
         load_prompt("nonexistent_prompt_name")

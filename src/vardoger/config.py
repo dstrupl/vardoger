@@ -248,6 +248,67 @@ class OpenClawConfig:
         return cls(gateway_enabled=raw in {"1", "true", "yes", "on"})
 
 
+@dataclass(frozen=True)
+class OpenCodeConfig:
+    """Opt-in access to OpenCode V2 history through the official ``opencode`` CLI.
+
+    History reads are disabled by default because the CLI talks to the user's
+    running OpenCode background service rather than opening passive files.
+    Vardoger never opens OpenCode's SQLite database, which also stores
+    credentials.
+
+    ``VARDOGER_OPENCODE_HISTORY`` enables history reads. ``VARDOGER_OPENCODE_BIN``
+    selects the CLI executable (default: ``opencode`` on ``PATH``), and
+    ``VARDOGER_OPENCODE_SERVER`` is forwarded as ``--server`` to target a
+    specific server URL instead of the background service. ``XDG_CONFIG_HOME``
+    relocates ``~/.config``, which holds OpenCode's global instructions,
+    skills, and commands.
+    """
+
+    history_enabled: bool
+    binary: str
+    server: str | None
+    config_dir: Path
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> OpenCodeConfig:
+        """Build configuration from Vardoger's OpenCode variables and XDG paths."""
+        values = os.environ if environ is None else environ
+        raw_enabled = values.get("VARDOGER_OPENCODE_HISTORY", "").strip().lower()
+        configured_bin = values.get("VARDOGER_OPENCODE_BIN", "").strip()
+        server = values.get("VARDOGER_OPENCODE_SERVER", "").strip()
+        xdg_config = _env_path(values, "XDG_CONFIG_HOME") or Path.home() / ".config"
+        return cls(
+            history_enabled=raw_enabled in _TRUE_VALUES,
+            binary=str(Path(configured_bin).expanduser()) if configured_bin else "opencode",
+            server=server or None,
+            config_dir=xdg_config / "opencode",
+        )
+
+    @property
+    def agents_path(self) -> Path:
+        """User-global ``AGENTS.md`` loaded by OpenCode."""
+        return self.config_dir / "AGENTS.md"
+
+    @property
+    def skills_dir(self) -> Path:
+        """User-global skills directory (skill ID = directory name)."""
+        return self.config_dir / "skills"
+
+    @property
+    def commands_dir(self) -> Path:
+        """User-global Markdown slash-command directory."""
+        return self.config_dir / "commands"
+
+    @property
+    def claude_fallback_path(self) -> Path:
+        """Claude Code instructions OpenCode loads only without a global ``AGENTS.md``."""
+        return Path.home() / ".claude" / "CLAUDE.md"
+
+
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
 def _home_from_env(environ: Mapping[str, str] | None, variable: str, default_name: str) -> Path:
     """Return a host home directory from ``variable`` or ``~/<default_name>``."""
     values = os.environ if environ is None else environ

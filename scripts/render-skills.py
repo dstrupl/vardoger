@@ -4,11 +4,11 @@
 """Render the per-platform analyze skills from the shared template.
 
 The skill body is identical across Claude Code, Codex, GitHub Copilot CLI,
-OpenClaw, Windsurf, Cline, Devin, and Pi except for the platform name shown in prose
-and the `--platform` slug used in example CLI invocations. OpenClaw additionally
-needs extra YAML frontmatter to satisfy ClawHub's schema (see `openclaw/clawhub`
-docs/skill-format.md). Pi's `/vardoger` prompt template is copied verbatim into
-its package as well.
+OpenClaw, Windsurf, Cline, Devin, Pi, and OpenCode except for the platform
+name shown in prose and the `--platform` slug used in example CLI invocations.
+OpenClaw additionally needs extra YAML frontmatter to satisfy ClawHub's schema
+(see `openclaw/clawhub` docs/skill-format.md). Pi's `/vardoger` prompt template
+is copied verbatim into its package as well.
 
 Usage:
 
@@ -109,6 +109,12 @@ _TARGETS: tuple[PluginTarget, ...] = (
         platform_slug="pi",
         platform_name="Pi",
         output=REPO_ROOT / "plugins" / "pi" / "skills" / "vardoger-analyze" / "SKILL.md",
+        skill_name="vardoger-analyze",
+    ),
+    PluginTarget(
+        platform_slug="opencode",
+        platform_name="OpenCode",
+        output=(REPO_ROOT / "plugins" / "opencode" / "skills" / "vardoger-analyze" / "SKILL.md"),
         skill_name="vardoger-analyze",
     ),
 )

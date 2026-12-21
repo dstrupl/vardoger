@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from vardoger.checkpoint import CheckpointStore
 from vardoger.history.models import HistorySource
 from vardoger.legacy import WINDSURF_LEGACY_LABEL
-from vardoger.models import StalenessReport
+from vardoger.models import GenerationRecord, StalenessReport
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,16 @@ PLATFORM_KEY = {
     "devin": "devin",
     "pi": "pi",
     "vscode": "vscode",
+    "opencode": "opencode",
 }
+
+OPENCODE_NEVER_GENERATED_DISABLED = (
+    "never generated — set VARDOGER_OPENCODE_HISTORY=1 to let vardoger read "
+    "OpenCode history through the opencode CLI"
+)
+OPENCODE_DELTAS_DISABLED = (
+    "; OpenCode conversation deltas unavailable while VARDOGER_OPENCODE_HISTORY is unset"
+)
 
 DEFAULT_NEW_CONVERSATION_THRESHOLD = 5
 DEFAULT_DAYS_THRESHOLD = 7
@@ -74,7 +83,9 @@ def _discover_sources(platform: str) -> list[HistorySource]:
 
 def _keyed_source_discovery() -> dict[str, Callable[[], list[HistorySource]]]:
     """Map keyed-checkpoint platforms to their source discovery callables."""
-    return {}
+    from vardoger.history.opencode import discover_opencode_sources
+
+    return {"opencode": discover_opencode_sources}
 
 
 def _count_new_and_changed(
@@ -167,23 +178,18 @@ def _check_staleness(
             try:
                 discovered_files = _discover_files(platform)
             except UnsupportedOpenClawHistoryError as exc:
-                days_since_generation: int | None = None
-                if generation is not None:
-                    generated_at = datetime.fromisoformat(generation.generated_at)
-                    days_since_generation = (datetime.now(UTC) - generated_at).days
-                return StalenessReport(
-                    platform=platform,
-                    is_stale=True,
-                    days_since_generation=days_since_generation,
-                    new_conversations=0,
-                    changed_conversations=0,
-                    reason=f"unsupported history backend: {exc}",
-                )
+                return _unsupported_report(platform, _days_since(generation), exc)
+
+    # OpenCode history is reachable only through its CLI after an explicit
+    # opt-in; without it, status must not spawn the CLI at all.
+    opencode_disabled = platform == "opencode" and not _opencode_history_enabled()
 
     if generation is None:
         reason = "never generated — run vardoger to personalize"
         if gateway_full_read:
             reason = "never generated — run vardoger with --full to personalize through Gateway"
+        elif opencode_disabled:
+            reason = OPENCODE_NEVER_GENERATED_DISABLED
         return StalenessReport(
             platform=platform,
             is_stale=True,
@@ -193,22 +199,24 @@ def _check_staleness(
             reason=reason,
         )
 
-    generated_at = datetime.fromisoformat(generation.generated_at)
-    days_since = (datetime.now(UTC) - generated_at).days
+    days_since = _days_since(generation) or 0
 
-    if platform in _keyed_source_discovery():
-        files: list[tuple] = []
-        sources = _discover_sources(platform)
-    else:
-        files = discovered_files if discovered_files is not None else _discover_files(platform)
-        sources = []
-    new_count, changed_count = _count_new_and_changed(store, platform_key, files, sources)
+    from vardoger.history.opencode import UnsupportedOpenCodeHistoryError
+
+    try:
+        new_count, changed_count = _count_platform_changes(
+            store, platform, discovered_files, skip_keyed_discovery=opencode_disabled
+        )
+    except UnsupportedOpenCodeHistoryError as exc:
+        return _unsupported_report(platform, days_since, exc)
     total_new = new_count + changed_count
     is_stale = total_new >= new_threshold or days_since >= days_threshold
 
     reason = _describe(is_stale, total_new, days_since, new_threshold)
     if gateway_full_read:
         reason += "; Gateway conversation deltas unavailable — use --full to refresh"
+    if opencode_disabled:
+        reason += OPENCODE_DELTAS_DISABLED
 
     return StalenessReport(
         platform=platform,
@@ -218,3 +226,47 @@ def _check_staleness(
         changed_conversations=changed_count,
         reason=reason,
     )
+
+
+def _count_platform_changes(
+    store: CheckpointStore,
+    platform: str,
+    discovered_files: list[tuple] | None,
+    *,
+    skip_keyed_discovery: bool,
+) -> tuple[int, int]:
+    """Count new/changed history using keyed sources or files, as the platform needs."""
+    platform_key = PLATFORM_KEY.get(platform, platform)
+    if platform in _keyed_source_discovery():
+        sources = [] if skip_keyed_discovery else _discover_sources(platform)
+        return _count_new_and_changed(store, platform_key, [], sources)
+    files = discovered_files if discovered_files is not None else _discover_files(platform)
+    return _count_new_and_changed(store, platform_key, files)
+
+
+def _days_since(generation: GenerationRecord | None) -> int | None:
+    """Return whole days since ``generation`` was written, or None if absent."""
+    if generation is None:
+        return None
+    generated_at = datetime.fromisoformat(generation.generated_at)
+    return (datetime.now(UTC) - generated_at).days
+
+
+def _unsupported_report(
+    platform: str, days_since_generation: int | None, exc: Exception
+) -> StalenessReport:
+    """Report a history backend that cannot be read as stale with its reason."""
+    return StalenessReport(
+        platform=platform,
+        is_stale=True,
+        days_since_generation=days_since_generation,
+        new_conversations=0,
+        changed_conversations=0,
+        reason=f"unsupported history backend: {exc}",
+    )
+
+
+def _opencode_history_enabled() -> bool:
+    from vardoger.config import OpenCodeConfig
+
+    return OpenCodeConfig.from_env().history_enabled
