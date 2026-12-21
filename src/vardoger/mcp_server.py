@@ -44,6 +44,7 @@ from vardoger.digest import batch_conversations, format_batch
 from vardoger.feedback import detect_edits
 from vardoger.history.cursor import read_cursor_history
 from vardoger.history.models import Conversation
+from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE, WINDSURF_LEGACY_LABEL
 from vardoger.personalization import annotate_tentative, parse_personalization
 from vardoger.prompts import feedback_context_prompt, summarize_prompt, synthesize_prompt
 from vardoger.staleness import check_staleness
@@ -77,7 +78,7 @@ PLATFORM_LABELS: dict[str, str] = {
     "codex": "Codex",
     "openclaw": "OpenClaw",
     "copilot": "GitHub Copilot CLI",
-    "windsurf": "Windsurf",
+    "windsurf": WINDSURF_LEGACY_LABEL,
     "cline": "Cline",
     "devin": "Devin Local",
 }
@@ -558,7 +559,7 @@ _NOT_A_PROJECT_HINTS: dict[str, str] = {
     ),
     "windsurf": (
         "Pass project_path=<workspace root>, or use scope=global to write "
-        "into ~/.codeium/windsurf/memories/."
+        "into ~/.config/devin/AGENTS.md (Devin Local replaced Windsurf Cascade)."
     ),
     "cline": (
         "Pass project_path=<workspace root>, or use scope=global to write "
@@ -822,7 +823,10 @@ def vardoger_write(
     )
     store.save()
 
-    return f"vardoger: wrote personalization to {output}"
+    message = f"vardoger: wrote personalization to {output}"
+    if resolved == "windsurf":
+        return f"{message}\n{WINDSURF_DEPRECATION_NOTICE}"
+    return message
 
 
 @mcp.tool()

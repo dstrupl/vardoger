@@ -158,3 +158,18 @@ def test_metadata_ignored_gracefully():
         convos = read_windsurf_history(windsurf_dir=base)
         assert len(convos) == 1
         assert convos[0].messages[0].content == "Hello"
+
+
+def test_missing_dir_returns_empty_and_logs_deprecation(tmp_path: Path, caplog) -> None:
+    import logging
+
+    from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
+
+    with caplog.at_level(logging.WARNING, logger="vardoger.history.windsurf"):
+        convos = read_windsurf_history(windsurf_dir=tmp_path / "absent")
+
+    assert convos == []
+    assert [r.getMessage() for r in caplog.records] == [
+        f"{WINDSURF_DEPRECATION_NOTICE} Reading legacy Cascade transcripts only; "
+        "new conversations are not recorded here."
+    ]

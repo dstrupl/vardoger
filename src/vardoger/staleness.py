@@ -13,6 +13,7 @@ import logging
 from datetime import UTC, datetime
 
 from vardoger.checkpoint import CheckpointStore
+from vardoger.legacy import WINDSURF_LEGACY_LABEL
 from vardoger.models import StalenessReport
 
 logger = logging.getLogger(__name__)
@@ -104,6 +105,19 @@ def check_staleness(
     - At least ``new_threshold`` conversation files are new/changed, OR
     - At least ``days_threshold`` days have passed since the last generation.
     """
+    report = _check_staleness(platform, checkpoint, new_threshold, days_threshold)
+    if platform == "windsurf":
+        return report.model_copy(update={"reason": f"{report.reason}; {WINDSURF_LEGACY_LABEL}"})
+    return report
+
+
+def _check_staleness(
+    platform: str,
+    checkpoint: CheckpointStore | None,
+    new_threshold: int,
+    days_threshold: int,
+) -> StalenessReport:
+    """Compute the staleness report without platform-specific labels."""
     store = checkpoint or CheckpointStore()
     platform_key = PLATFORM_KEY.get(platform, platform)
     generation = store.get_generation(platform_key)

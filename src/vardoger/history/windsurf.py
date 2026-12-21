@@ -1,6 +1,10 @@
 # Copyright 2026 David Strupl
 # SPDX-License-Identifier: Apache-2.0
-"""Read Windsurf (Codeium) cascade conversation history.
+"""Read legacy Windsurf (Codeium) cascade conversation history.
+
+Deprecated: Windsurf's Cascade agent was removed in Devin Desktop 3.9.19
+(2026-09-08). The reader stays for transcripts that may remain on disk; use
+the ``devin`` platform for current history.
 
 Windsurf persists workspace conversations under ``~/.codeium/windsurf/`` on
 macOS and Linux (and the analogous ``%APPDATA%`` path on Windows). Schemas
@@ -25,6 +29,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from vardoger.history.models import Conversation, Message, extract_text
+from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
 from vardoger.models import WindsurfEntry
 
 logger = logging.getLogger(__name__)
@@ -103,7 +108,15 @@ def read_windsurf_history(
     If ``file_filter`` is provided, it is called with ``(abs_path, rel_path)``
     for each discovered file; only files where the filter returns True are
     parsed.
+
+    Cascade was removed in Devin Desktop 3.9.19, so this reader only covers
+    legacy transcripts that may remain on disk; it logs a deprecation warning
+    and returns an empty list when none are present.
     """
+    logger.warning(
+        "%s Reading legacy Cascade transcripts only; new conversations are not recorded here.",
+        WINDSURF_DEPRECATION_NOTICE,
+    )
     all_files = discover_windsurf_files(windsurf_dir)
 
     conversations: list[Conversation] = []

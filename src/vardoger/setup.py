@@ -7,7 +7,7 @@ Handles post-install registration for each supported platform:
   - Claude Code: creates plugin directory and prints activation command
   - Codex: creates plugin directory and registers in marketplace.json
   - OpenClaw: installs analysis skill to ~/.openclaw/skills/vardoger/
-  - Windsurf: installs a native skill and prepares the global rules file
+  - Windsurf (legacy): prints a deprecation notice and runs the Devin setup
   - Cline: installs a native skill and prepares the global rules directory
   - Devin: installs a native skill and prepares supported ATIF imports/rules
 """
@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from vardoger import __version__
 from vardoger.config import ClineConfig, CopilotConfig
+from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
 from vardoger.models import (
     ClaudePluginManifest,
     CodexMarketplace,
@@ -36,6 +37,7 @@ from vardoger.models import (
 )
 from vardoger.prompts import analyze_skill_body
 from vardoger.writers.cline import cline_global_rules_dir
+from vardoger.writers.windsurf import legacy_global_rules_path
 
 CLAUDE_PLUGIN_MANIFEST = ClaudePluginManifest(
     name="vardoger",
@@ -96,13 +98,11 @@ _PLATFORM_LABELS: dict[str, str] = {
     "claude-code": "Claude Code",
     "codex": "Codex",
     "openclaw": "OpenClaw",
-    "windsurf": "Windsurf",
     "cline": "Cline",
     "devin": "Devin Local",
 }
 
 _PLATFORM_SKILL_NAMES: dict[str, str] = {
-    "windsurf": "vardoger-analyze",
     "cline": "vardoger-analyze",
 }
 
@@ -301,36 +301,30 @@ def setup_copilot() -> None:
 
 
 def setup_windsurf() -> None:
-    """Install the Windsurf skill and prepare rules directories.
+    """Explain the Windsurf deprecation and set up Devin Local instead.
 
-    Windsurf discovers user skills from ``~/.codeium/windsurf/skills``. This
-    command installs the Vardoger analyze skill there and prepares the global
-    memories file so the writer can update it without surprising the user on
-    first run.
+    Windsurf's Cascade agent was removed in Devin Desktop 3.9.19, so the old
+    Windsurf skill and global rules locations are no longer prepared. Legacy
+    artifacts from earlier setups are reported but never deleted: the old
+    skill is still imported by Devin Local, where it would duplicate the
+    Devin skill, and Devin Local does not read the old global rules file.
     """
-    global_dir = Path.home() / ".codeium" / "windsurf" / "memories"
-    global_dir.mkdir(parents=True, exist_ok=True)
-
-    rules_path = global_dir / "global_rules.md"
-    if not rules_path.is_file():
-        rules_path.write_text(
-            "# Windsurf global rules\n\n"
-            "This file is read by Windsurf cascade. vardoger will manage a\n"
-            "fenced section below marked by `<!-- vardoger:start -->` and\n"
-            "`<!-- vardoger:end -->`. Everything outside that section is\n"
-            "yours to edit.\n",
-            encoding="utf-8",
-        )
-
-    skill_dir = Path.home() / ".codeium" / "windsurf" / "skills" / "vardoger-analyze"
-    skill_dir.mkdir(parents=True, exist_ok=True)
-    (skill_dir / "SKILL.md").write_text(_render_skill("windsurf"), encoding="utf-8")
-
-    print(f"Prepared Windsurf global rules at {rules_path}")
-    print(f"Installed Windsurf skill at {skill_dir}")
-    print("Run `vardoger analyze --platform windsurf` to generate a personalization.")
+    print(f"vardoger: {WINDSURF_DEPRECATION_NOTICE}")
+    print("Setting up Devin Local instead.")
     print()
-    _print_getting_started()
+    setup_devin()
+
+    legacy_skill = Path.home() / ".codeium" / "windsurf" / "skills" / "vardoger-analyze"
+    if legacy_skill.is_dir():
+        print()
+        print(f"Note: an older Vardoger Windsurf skill exists at {legacy_skill}.")
+        print("Devin Local imports it alongside the Devin skill; remove it to avoid")
+        print("a duplicate skill.")
+    legacy_rules = legacy_global_rules_path()
+    if legacy_rules.is_file():
+        print()
+        print(f"Note: Devin Local does not read {legacy_rules}.")
+        print("Any vardoger block in it is obsolete and can be removed.")
 
 
 def setup_cline() -> None:
