@@ -140,7 +140,7 @@ The checkpoint store must:
 > `agent-transcripts/<parent>/subagents/*.jsonl` as user conversations; fixed
 > in 0.4.1, which skips `subagents/`, labels the target "Grok Build (formerly
 > Cursor)", and uses a typed entry model. The `grok` terminal app
-> (`$GROK_HOME`, `~/.grok`) is not covered yet (Phase 8, 0.5.0). The
+> (`$GROK_HOME`, `~/.grok`) is deferred pending local verification. The
 > Vardoger Marketplace listing is still unavailable.
 
 #### Conversation History Storage [x]
@@ -648,20 +648,18 @@ The core analysis logic must be shared across all platform integrations. Platfor
 **Goal:** Publish vardoger to the official plugin marketplaces after validating through limited beta.
 
 **Deliverables:**
-- [x] PyPI publishing for `pip install vardoger` / `pipx install vardoger` (current release: 0.4.0)
-- [ ] Grok Build (formerly Cursor) Marketplace — **recovery submitted 2026-09-27, awaiting review**; Cursor confirmed receipt of the current Vardoger publisher application. The public route still displays “Marketplace Plugin Not Found,” so publication and signed-out installability remain open.
-- [x] Claude Code community catalog + custom marketplace — **Live**, re-add verified 2026-07-09 in [`anthropics/claude-plugins-community`](https://github.com/anthropics/claude-plugins-community); the self-served `.claude-plugin/marketplace.json` path remains available through `/plugin marketplace add dstrupl/vardoger`.
-- [ ] Codex custom marketplace + official directory — the self-served catalog is **Live** at `.agents/plugins/marketplace.json`; Codex CLI 0.146.0 clean-installed Vardoger 0.4.0. The portable manifest and deterministic archive (`c193c9c4…`) are validated, and the individual OpenAI developer identity is verified. The portal currently exposes only **With MCP**, not the documented **Skills only** upload path, so submission is blocked on OpenAI access/support rather than repository work.
-- [x] Skill publishing to ClawHub for OpenClaw — publishing was achieved; the [current public listing](https://clawhub.ai/dstrupl/vardoger-analyze) exposes 0.3.2 with a clean moderation verdict (corrected 2026-12-21; earlier passes recorded a 0.3.1 regression) but still carries mandatory MIT-0 terms. On 2026-09-27 the owner declined those terms, retained Apache-2.0, and intentionally froze this distribution route; direct local installation remains supported.
-- [x] Plugin packaging and marketplace submission for GitHub Copilot CLI — **custom marketplace live (self-served)** via `plugins/copilot/marketplace.json` (Copilot CLI has no central registry for custom marketplaces — users install directly via `copilot plugin marketplace add dstrupl/vardoger:plugins/copilot`); **`awesome-copilot` live** as [`vardoger-analyze`](https://github.com/github/awesome-copilot/blob/main/skills/vardoger-analyze/SKILL.md) ([PR #1461](https://github.com/github/awesome-copilot/pull/1461) merged 2026-04-28 by [`aaronpowell`](https://github.com/aaronpowell) into `staged` as [`2f4f41b8`](https://github.com/github/awesome-copilot/commit/2f4f41b8bdeae0a96a4370f9d77358eafec4fe8f); auto-published to `main`, installable today via `gh skills install github/awesome-copilot vardoger-analyze`)
-- [ ] GitHub Copilot CLI default marketplace — [PR #56](https://github.com/github/copilot-plugins/pull/56) was rebased onto current upstream, reduced to the focused Vardoger object and README line, clean-installed with Copilot CLI 1.0.88, and marked ready. It is mergeable and awaits required review.
-- [x] Windsurf and Devin direct distribution — 0.4.0 supports both the legacy Cascade skill/rules/history paths and first-class Devin ATIF imports, `.devin/*` rules, and `~/.config/devin/*` setup.
-- [ ] Cline Marketplace submission — legacy [issue #1394](https://github.com/cline/mcp-marketplace/issues/1394) is still open but superseded. The validated current-catalog entry is submitted as [`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143) and awaits review. Cline CLI 3.0.65 accepted the rendered install command and environment, and public Vardoger 0.4.0 completed MCP initialization with all nine tools; marketplace-card acceptance remains blocked on upstream merge.
-- [x] Official MCP Registry submission — **Live** as [`io.github.dstrupl/vardoger@0.4.0`](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10), published and verified active/latest on 2026-09-27. Tracked at `plugins/mcp-registry/server.json`.
-- [x] McpMux community registry submission ([`mcpmux/mcp-servers`](https://github.com/mcpmux/mcp-servers)) — **Live** (2026-04-24). [PR #113](https://github.com/mcpmux/mcp-servers/pull/113) merged as [`495adbc`](https://github.com/mcpmux/mcp-servers/commit/495adbc131a7ea2acd8df29869b391cc2cb05cbe) after addressing reviewer feedback (switched `VARDOGER_MCP_PLATFORM` from `text` to `select` input). Tracked server definition at `plugins/mcpmux/vardoger.json`; McpMux bundles `main` roughly hourly, so Cursor, Claude Desktop, VS Code, and Windsurf desktop clients on the McpMux gateway now pick up vardoger automatically.
-- [ ] Docker MCP Registry submission ([`docker/mcp-registry`](https://github.com/docker/mcp-registry)) — **submitted, awaiting review** ([PR #2949](https://github.com/docker/mcp-registry/pull/2949)); the refreshed branch is rebased onto current upstream and `source.commit` is pinned to the peeled `v0.4.0` commit `f189c2a824b795c1f5985c3f4a6729f2d645e348`.
 
-Full per-marketplace status (with submission dates and review feedback) lives in [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md), which is the single source of truth for Phase 4 progress.
+- [x] Publish Vardoger 0.5.0 to PyPI and GitHub Releases.
+- [x] Provide repository marketplaces for Claude Code, Codex, and Copilot CLI.
+- [x] Publish an Official MCP Registry entry and a McpMux integration.
+- [ ] Bring the registry entries and pending submissions up to the current
+  release as tracked in [marketplace status](./MARKETPLACE_STATUS.md).
+- [ ] Resolve the Grok Build listing, Codex directory submission, Copilot
+  default marketplace submission, and Cline marketplace submission.
+
+[Marketplace status](./MARKETPLACE_STATUS.md) tracks current pins, install
+routes, and upstream blockers. [Host compatibility](./HOST_COMPATIBILITY.md)
+tracks the runtime evidence.
 
 **Prerequisites:** Limited beta with direct installs (`pipx install vardoger && vardoger setup <platform>`) validates the UX and analysis quality across real users.
 
@@ -748,8 +746,7 @@ host-integration capabilities without breaking existing contracts.
 - [x] Publish the validated 0.4.0 compatibility release. PR #37 was rebase
   merged at `f189c2a`; main CI passed, annotated tag `v0.4.0` and the GitHub
   release are live, and trusted publication delivered matching wheel/sdist
-  hashes to PyPI. The Official MCP Registry is also live at 0.4.0; Docker's
-  separately versioned PR is refreshed and awaits review.
+  hashes to PyPI.
 
 **Success criteria:** Current product defaults work without relying on legacy
 paths, direct installs remain backward-compatible, and every public status row
@@ -896,11 +893,9 @@ deduplication of VS Code Local sessions against their exports.
   archived, so it cannot merge).
 - [x] Open a McpMux update PR
   ([mcpmux/mcp-servers#461](https://github.com/mcpmux/mcp-servers/pull/461)).
-- [ ] Re-pin the Claude community catalog entry after 0.4.1.
-- [ ] Submit to the Codex official directory via Skills-only
-  (`requires_local_executor: true`). The manifest is ready in 0.4.1
-  (`extensions.com.openai` plus the flag, validated by the submission
-  builder); the portal submission is still pending.
+- [ ] Re-pin the Claude community catalog entry to 0.5.0.
+- [ ] Submit the validated 0.5.0 Codex package through Skills only
+  (`requires_local_executor: true`).
 - [ ] Follow up with Grok Build support on the missing Marketplace listing.
 - [x] Add repository topics (14, 2026-12-21).
 - [ ] Add a first-party skills.sh listing.

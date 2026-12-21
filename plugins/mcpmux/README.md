@@ -8,12 +8,12 @@ the listing makes vardoger reachable from every McpMux client at once. The
 original submission was merged in
 [PR #113](https://github.com/mcpmux/mcp-servers/pull/113).
 
-As of 2026-12-21 the upstream
-`servers/io.github-dstrupl-vardoger.json` differs from the tracked
-[`vardoger.json`](./vardoger.json): upstream has a newer description and
-offers `devin` as a `VARDOGER_MCP_PLATFORM` option. An update PR that
-reconciles the two copies is planned; until then, treat upstream as the
-published state.
+The [published definition](https://github.com/mcpmux/mcp-servers/blob/main/servers/io.github-dstrupl-vardoger.json)
+launches the `vardoger` CLI installed on the user's machine. The live host
+picker lacks Devin, Pi, VS Code, and OpenCode.
+[PR #461](https://github.com/mcpmux/mcp-servers/pull/461) adds Devin and is
+open. The tracked [definition](./vardoger.json) also includes the three new
+0.5.0 hosts.
 
 ## What's in this folder
 

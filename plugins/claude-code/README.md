@@ -9,14 +9,14 @@ A Claude Code plugin that analyzes your conversation history and generates perso
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; the fixes below ship in the upcoming
-0.4.1 patch release. Full findings are in
+The 0.4.1 patch addressed the issues found in the Vardoger 0.4.0 audit.
+The fixes are included in 0.5.0. See
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#claude-code).
 
 - **Fixed in 0.4.1 — assistant messages:** 0.4.0 dropped every assistant
   message while parsing `~/.claude/projects/<slug>/*.jsonl`, because current
   Claude Code lines carry fields its parser rejected. 0.4.1 parses them again
-  (on the maintainer's data: 0 → 5,406 assistant messages). Upgrade to 0.4.1
+  (on the maintainer's data: 0 → 5,406 assistant messages). Upgrade to 0.5.0
   and re-run the analysis with `--full` if a 0.4.0 run only saw your own
   turns.
 - **Fixed in 0.4.1 — host-injected turns:** system reminders, task
@@ -33,7 +33,7 @@ Audited against released Vardoger 0.4.0; the fixes below ship in the upcoming
   `<project>/.claude/rules/vardoger.md`, the plugin, its `SessionStart` hook,
   and the custom marketplace (`claude plugin validate --strict` passes).
 - **Catalog:** the community catalog still pins Vardoger 0.3.2 (commit
-  `f813e9c`); a re-pin is planned after 0.4.1.
+  `f813e9c`). The custom marketplace carries the 0.5.0 plugin.
 
 ## Install from the Claude Code community catalog (recommended)
 
@@ -44,9 +44,9 @@ claude plugin install vardoger@claude-community
 ```
 
 The catalog entry is public and installable, but it still pins the 0.3.2
-plugin package (commit `f813e9c`); a re-pin is planned after 0.4.1. The
-separate `pipx` command provides the `vardoger` CLI used by the bundled
-analyze skill.
+plugin package (commit `f813e9c`). The separate `pipx` command installs
+the current CLI for the bundled skill. Use the Vardoger marketplace below
+for the 0.5.0 plugin package.
 
 ## Direct setup fallback
 

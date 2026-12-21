@@ -42,17 +42,9 @@ vardoger setup cursor        # Grok Build. See Supported Platforms for other tar
 
 Then tell your assistant: **"Personalize my assistant."**
 
-> Looking for the in-app plugin listings? Track review status for each
-> marketplace (PyPI, Grok Build Marketplace, Claude Code, Codex, Copilot CLI,
-> Devin Desktop, Cline, ClawHub) in
-> [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md).
-> Vardoger is currently live on PyPI, the Claude Code community catalog,
-> self-hosted Codex and Copilot marketplaces, McpMux, and the Official MCP
-> Registry. The Grok Build (formerly Cursor) Marketplace listing is still
-> unavailable. ClawHub exposes 0.3.2 with a clean moderation verdict but is
-> intentionally frozen because its mandatory MIT-0 terms conflict with this
-> Apache-2.0 project. Current OpenClaw history has a live-accepted, opt-in
-> full-read Gateway CLI path through the direct install.
+> PyPI provides the current CLI. Plugin and registry listings can carry
+> different versions. See [marketplace status](./MARKETPLACE_STATUS.md)
+> for current versions, install routes, and pending submissions.
 
 > **Previous pre-releases.** `pipx install vardoger` installs the latest stable
 > release. The beta install paths below stay here for anyone still pinning

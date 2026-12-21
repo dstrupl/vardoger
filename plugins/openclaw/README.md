@@ -5,8 +5,8 @@ history and generates personalized instructions.
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0 and OpenClaw v2026.12.16; the fix
-below ships in the upcoming 0.4.1 patch release. Full findings are in
+The audit used Vardoger 0.4.0 and OpenClaw v2026.12.16. The history fix
+shipped in 0.4.1 and is included in 0.5.0. See
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openclaw).
 
 - **Works:** legacy JSONL history; the opt-in Gateway route, whose

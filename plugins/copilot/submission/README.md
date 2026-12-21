@@ -8,15 +8,13 @@ the Agent Plugins 1.0 root `plugin.json` required by current Copilot CLI.
 
 ## Status (2026-12-21)
 
-PR #56 had become conflicting with upstream again. With owner authorization it
-was rebased onto current upstream on 2026-12-21 using the strategy below, and
-it is awaiting review. The 2026-09-27 snapshot that follows is kept as
-historical evidence. The standalone `vardoger-analyze` skill remains live in
-`github/awesome-copilot`, and skills.sh lists it (33 installs).
+PR #56 is open and ready for review at head `ad255dc6`. The submitted entry
+is versioned 0.4.1. The tracked marketplace entry is ready at 0.5.0.
+The standalone `vardoger-analyze` skill is live in `github/awesome-copilot`.
 
-The entry targets Copilot CLI only; Vardoger does not read VS Code Copilot Chat
-history (a `vscode` platform is planned for 0.5.0). Host compatibility is
-tracked in
+The marketplace entry installs the CLI plugin. The 0.5.0 PyPI package also
+supports [VS Code Copilot](../README.md#github-copilot-in-vs-code) through
+`vardoger setup vscode`. See
 [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#github-copilot-cli).
 
 ## Submitted status snapshot (2026-09-27)

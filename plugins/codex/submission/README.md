@@ -15,7 +15,7 @@ The 2026-09-27 attempt was blocked because the portal offered only **With
 MCP** (see [Current build evidence](#current-build-evidence)). The official
 directory now documents a **Skills only** path, including how skills that need
 local execution must declare it, so that blocker may be lifted and a retry is
-planned. Both documented requirements are met in the checked-in 0.4.1
+planned. Both documented requirements are met in the validated 0.5.0
 manifests and `scripts/build-codex-submission.py`:
 
 - OpenAI-specific settings live under `extensions.com.openai` in the root
@@ -26,8 +26,8 @@ manifests and `scripts/build-codex-submission.py`:
 
 The builder fails unless both flags are `true` and the overlay's `interface`
 matches `extensions.com.openai.interface` exactly. The retry is ready pending
-the owner's portal action: after 0.4.1 is published, rebuild the archive,
-re-run the reviewer tests, and submit. The 0.4.0 history-quality issues
+the owner's portal action. Use the 0.5.0 archive, run the reviewer tests, and
+submit. The 0.4.0 history-quality issues
 (host-injected text counted as user input; `CODEX_HOME` and
 `archived_sessions/` not read) are fixed in 0.4.1; see
 [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#openai-codex).
@@ -106,13 +106,10 @@ private or internal data and can be copied into a disposable reviewer's
 
 ## Current build evidence
 
-On 2026-09-27, Codex CLI 0.146.0 added the public `main` marketplace in a
-disposable `CODEX_HOME`, installed `vardoger@vardoger`, and listed it as
-enabled at version 0.4.0. The deterministic four-file upload archive is
-`dist/vardoger-codex-submission-0.4.0.zip`, SHA-256
-`c193c9c4ee119d4283baf11099c282cc990279c075e8a3cb65289bf33ff6861d`.
-The portal reviewer cases and policy attestations remain human submission
-steps rather than repository validation.
+On 2026-12-21, the 0.5.0 four-file archive passed the local builder check.
+`vardoger-codex-submission-0.5.0.zip` has SHA-256
+`e78a80dfbaf60b10483f87c341230e05fb17df26fb4a09f03abc0b9fdd89111a`.
+The portal reviewer tests and policy attestations still need to be completed.
 
 On the same date, the OpenAI Platform individual developer identity was
 verified successfully. The Plugins portal nevertheless exposed only **With
@@ -122,8 +119,8 @@ for Vardoger: its MCP server is local stdio, not a public HTTPS endpoint. The
 submission was blocked on OpenAI enabling or supporting the Skills-only upload
 path for this organization. As of 2026-12-21 the official directory documents
 a Skills-only path with explicit local-execution requirements, so the blocker
-may be lifted; the 0.4.1 manifests meet them and the retry is ready pending the
-owner's portal action (see [Status](#status-2026-12-21)).
+may be lifted. Confirm it in the portal before submitting the validated
+0.5.0 package (see [Status](#status-2026-12-21)).
 
 ## Availability
 
@@ -133,7 +130,7 @@ documentation and best-effort support through the public issue tracker.
 
 ## Initial release notes
 
-Initial submission of Vardoger 0.4.1 as a skills-only plugin. The plugin
+Initial submission of Vardoger 0.5.0 as a skills-only plugin. The plugin
 analyzes local Codex history in batches, synthesizes working preferences, and
 manages only a fenced Vardoger section in `AGENTS.md`. No account, remote
 backend, demo credentials, or additional authentication is required.
