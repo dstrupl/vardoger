@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+import pytest
 
 from vardoger.config import (
     ClaudeCodeConfig,
@@ -12,6 +15,7 @@ from vardoger.config import (
     CodexConfig,
     CopilotConfig,
     OpenClawConfig,
+    PiConfig,
 )
 
 
@@ -124,3 +128,72 @@ def test_cline_data_and_session_overrides_take_precedence(tmp_path: Path) -> Non
 
     explicit = ClineConfig.from_env({"CLINE_SESSION_DATA_DIR": str(tmp_path / "s")})
     assert explicit.sessions_dir == tmp_path / "s"
+
+
+def test_pi_config_defaults_to_dot_pi_agent(fake_home: Path) -> None:
+    config = PiConfig.from_env({})
+    agent_dir = fake_home / ".pi" / "agent"
+
+    assert config == PiConfig(agent_dir=agent_dir, sessions_dir=agent_dir / "sessions")
+    assert config.skills_dir == agent_dir / "skills"
+    assert config.prompts_dir == agent_dir / "prompts"
+    assert config.agents_path == agent_dir / "AGENTS.md"
+    assert config.agents_override_path == agent_dir / "AGENTS.override.md"
+
+
+def test_pi_agent_dir_relocates_sessions(tmp_path: Path) -> None:
+    root = tmp_path / "agent"
+
+    config = PiConfig.from_env({"PI_CODING_AGENT_DIR": str(root)})
+
+    assert config == PiConfig(agent_dir=root, sessions_dir=root / "sessions")
+
+
+def test_pi_settings_session_dir_is_honored_when_absolute(tmp_path: Path) -> None:
+    root = tmp_path / "agent"
+    root.mkdir()
+    custom = tmp_path / "custom-sessions"
+    (root / "settings.json").write_text(
+        json.dumps({"defaultModel": "m", "sessionDir": str(custom)}), encoding="utf-8"
+    )
+
+    config = PiConfig.from_env({"PI_CODING_AGENT_DIR": str(root)})
+
+    assert config == PiConfig(agent_dir=root, sessions_dir=custom)
+
+
+def test_pi_settings_session_dir_expands_tilde(fake_home: Path) -> None:
+    agent_dir = fake_home / ".pi" / "agent"
+    agent_dir.mkdir(parents=True)
+    (agent_dir / "settings.json").write_text('{"sessionDir": "~/pi-sessions"}', encoding="utf-8")
+
+    assert PiConfig.from_env({}).sessions_dir == fake_home / "pi-sessions"
+
+
+@pytest.mark.parametrize(
+    "settings",
+    ['{"sessionDir": "relative/sessions"}', '{"sessionDir": "  "}', "not json", "[]"],
+)
+def test_pi_unusable_settings_session_dir_falls_back(tmp_path: Path, settings: str) -> None:
+    root = tmp_path / "agent"
+    root.mkdir()
+    (root / "settings.json").write_text(settings, encoding="utf-8")
+
+    assert PiConfig.from_env({"PI_CODING_AGENT_DIR": str(root)}).sessions_dir == root / "sessions"
+
+
+def test_pi_session_dir_env_takes_precedence_over_settings(tmp_path: Path) -> None:
+    root = tmp_path / "agent"
+    root.mkdir()
+    (root / "settings.json").write_text(
+        json.dumps({"sessionDir": str(tmp_path / "from-settings")}), encoding="utf-8"
+    )
+
+    config = PiConfig.from_env(
+        {
+            "PI_CODING_AGENT_DIR": str(root),
+            "PI_CODING_AGENT_SESSION_DIR": str(tmp_path / "from-env"),
+        }
+    )
+
+    assert config == PiConfig(agent_dir=root, sessions_dir=tmp_path / "from-env")

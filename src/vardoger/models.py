@@ -442,6 +442,39 @@ class AtifTrajectory(BaseModel, extra="ignore"):
     steps: list[AtifStep]
 
 
+class PiMessage(BaseModel, extra="ignore"):
+    """The ``message`` (an ``AgentMessage``) of a pi session ``message`` entry.
+
+    ``role`` is ``user``, ``assistant``, ``system``, ``toolResult``, or an
+    extension-defined role. User content is a string or a list of text/image
+    blocks; assistant content lists ``text``, ``thinking``, and ``toolCall``
+    blocks. ``timestamp`` is Unix epoch milliseconds.
+    """
+
+    role: str = ""
+    content: list[ContentBlock | str] | str = []
+    timestamp: float | None = None
+
+
+class PiSessionEntry(BaseModel, extra="ignore"):
+    """One line of a pi session JSONL file (format version 3).
+
+    The first line is the ``session`` header carrying ``id``, ``cwd``, and an
+    optional ``parentSession`` path; every later entry has ``id``,
+    ``parentId``, and an ISO-8601 ``timestamp``. Only ``message`` entries
+    carry a ``message`` payload.
+    """
+
+    type: str = ""
+    id: str | None = None
+    parentId: str | None = None
+    timestamp: str | None = None
+    version: int | None = None
+    cwd: str | None = None
+    parentSession: str | None = None
+    message: PiMessage | None = None
+
+
 # ---------------------------------------------------------------------------
 # Group 3: Setup / config models
 # ---------------------------------------------------------------------------
@@ -519,6 +552,12 @@ class MarketplacePlugin(BaseModel, extra="ignore"):
 
 class MarketplaceInterface(BaseModel):
     displayName: str
+
+
+class PiSettings(BaseModel, extra="ignore"):
+    """The subset of pi's ``<agent_dir>/settings.json`` Vardoger reads."""
+
+    sessionDir: str | None = None
 
 
 class CodexMarketplace(BaseModel, extra="allow"):
