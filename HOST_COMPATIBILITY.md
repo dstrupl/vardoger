@@ -25,12 +25,16 @@ documentation or upstream source on `main`.
 
 ## Summary
 
+The published 0.5.0 wheel completed `vardoger setup` for all 11 platform
+targets in isolated home directories on 2026-12-21. The per-host notes below
+record where history reads and host loading were exercised.
+
 | Host (current name) | History read | Rules write | Skill / plugin / MCP | Overall |
 | --- | --- | --- | --- | --- |
 | Claude Code | Valid — fixed in 0.4.1 (0.4.0 dropped assistant turns) | Valid (`CLAUDE_CONFIG_DIR` honored since 0.4.1) | Valid | Works (0.4.1) |
 | OpenAI Codex | Valid — host-injected text filtered since 0.4.1 | Valid (warns on `AGENTS.override.md` since 0.4.1) | Valid; manifest updated in 0.4.1 | Works (0.4.1) |
 | Grok Build (formerly Cursor) | Valid — subagent transcripts skipped since 0.4.1 | Valid | Valid; marketplace renamed | Works (0.4.1) |
-| GitHub Copilot CLI | Valid (docs); only legacy flat files locally | Valid | Valid | Works |
+| GitHub Copilot CLI | Valid. Reads local legacy sessions and a native nested session created by CLI import | Valid | Valid | Works |
 | Cline 4.x | Valid — v4 session store read since 0.4.1 | Valid (`.cline/rules/` for new projects since 0.4.1) | Valid (skill installed since 0.4.1) | Works (0.4.1) |
 | Devin Local (Devin Desktop) | Valid (opt-in CLI `--export` only) | Valid | Valid | Works, narrow coverage |
 | Legacy Windsurf / Cascade | **Obsolete** — Cascade removed 2026-09-08 (reader kept, deprecated) | Global routed to Devin `AGENTS.md` since 0.4.1; project rules still read by Devin | `setup windsurf` runs Devin setup since 0.4.1 | **Routed to Devin (0.4.1)** |
@@ -128,7 +132,7 @@ Cursor was renamed **Grok Build** on 2026-11-30
 | Rules `.cursor/rules/vardoger.mdc` (`alwaysApply: true`) | Valid | [rules](https://docs.grok.com/build/agents-window/rules.md); plain `.md` is still ignored; User Rules remain UI-only. |
 | MCP `~/.cursor/mcp.json`, plugin manifests | Valid | [mcp](https://docs.grok.com/build/agents-window/mcp.md), [plugins](https://docs.grok.com/build/agents-window/reference/plugins.md). |
 | Marketplace | Changed (renamed) | "Grok Build Marketplace", still at `cursor.com/marketplace`; Vardoger listing still missing. |
-| `grok` terminal app | Not covered | `$GROK_HOME` (`~/.grok`); has dynamic memory on by default. Planned for 0.5.0. |
+| `grok` terminal app | Deferred | `$GROK_HOME` (`~/.grok`). Coverage awaits local verification. |
 
 ### GitHub Copilot CLI
 

@@ -6,9 +6,9 @@ as `io.github.dstrupl/vardoger`. The registry feed is consumed by Docker
 Desktop's MCP gallery, VS Code's MCP picker, the enterprise Internal MCP
 Registry feature of Windsurf (now Devin Desktop), and other MCP hosts.
 
-See the [public registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10)
-for the active version. Publish the PyPI package before updating the registry
-entry for that version.
+The [public registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10)
+marks 0.4.1 as latest. The 0.5.0 package is on PyPI and the 0.5.0
+`server.json` is ready to publish.
 
 ## What's in this folder
 

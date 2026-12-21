@@ -13,8 +13,8 @@ existing plugin package.
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; the fix below ships in the upcoming
-0.4.1 patch release. Full findings are in
+The history fix from the Vardoger 0.4.0 audit shipped in 0.4.1 and is
+included in 0.5.0. See
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#grok-build-formerly-cursor).
 
 - **Works:** history from `~/.cursor/projects/<slug>/agent-transcripts/`,
@@ -27,7 +27,7 @@ Audited against released Vardoger 0.4.0; the fix below ships in the upcoming
 - **Not covered yet:** the new `grok` terminal app (`$GROK_HOME`, default
   `~/.grok`). It reads `.grok/rules`, and also `.cursor/rules` and
   `.claude/rules`, so project rules written here may reach it, but its history
-  is not read. Coverage is planned for 0.5.0
+  is not read. Coverage is deferred
   ([PRD Phase 8](../../PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)).
 - **Marketplace:** the listing is still missing; see below.
 

@@ -1,14 +1,10 @@
 # vardoger — Docker MCP Registry submission
 
-Tracked copy of the [`docker/mcp-registry`](https://github.com/docker/mcp-registry)
-entry that publishes `mcp/vardoger` on Docker Hub and lists vardoger in Docker
-Desktop's MCP Toolkit.
-
-Submission [PR #2949](https://github.com/docker/mcp-registry/pull/2949) remains
-open and, as of 2026-12-21, is still awaiting review. On 2026-09-27 its branch
-was rebased onto current upstream and both the submitted and tracked entries
-were pinned to the peeled `0.4.0` release commit
-`f189c2a824b795c1f5985c3f4a6729f2d645e348`.
+Tracked copy of the proposed [`docker/mcp-registry`](https://github.com/docker/mcp-registry)
+entry. [PR #2949](https://github.com/docker/mcp-registry/pull/2949) is open
+against the archived registry repository. The submitted and tracked entries
+pin `v0.4.1` at commit `f4d46e1`. Build from the desired Vardoger release
+tag for a local Docker install.
 
 ## What's in this folder
 
@@ -42,8 +38,7 @@ repository root. It:
   from a 0.4.1 or later commit. With the default `$HOME:/host-home` mount
   they resolve automatically; if Cline's data lives elsewhere, mount it
   (for example `-v "$CLINE_DATA_DIR:/cline-data"`) and set
-  `CLINE_DATA_DIR=/cline-data` inside the container. The currently pinned
-  0.4.0 image does not read these paths.
+  `CLINE_DATA_DIR=/cline-data` inside the container.
 - **Not covered — legacy VS Code tasks:** pre-v4 Cline task history under VS
   Code's `globalStorage` lives at different host paths on macOS
   (`~/Library/Application Support/Code/...`), Linux (`~/.config/Code/...`),
@@ -53,10 +48,6 @@ repository root. It:
   legacy VS Code Cline history on macOS or Windows should install via
   `pipx install vardoger` instead of the Docker image. See
   [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#cline-4x).
-
-After 0.4.1 is released, re-pin `source.commit` in
-[`server.yaml`](./server.yaml) and update its Cline note, which still
-describes the 0.4.0 limitation.
 
 ## Before submitting (one-time prep)
 

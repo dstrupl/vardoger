@@ -8,7 +8,7 @@ Re-checked 2026-12-21 against OpenClaw v2026.12.16 (see
 `sessions.list` and `chat.history` schemas on `main` still accept every
 parameter and paging field Vardoger sends. The one gap in released 0.4.0 —
 rows flagged `__openclaw.truncated` were included as partial text — is fixed
-in the upcoming 0.4.1 release through `chat.message.get` recovery (see
+since 0.4.1 through `chat.message.get` recovery (see
 [Truncated rows](#truncated-rows)).
 
 ## Supported history contract

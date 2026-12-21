@@ -15,8 +15,8 @@ integration surfaces:
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; the fixes below ship in the upcoming
-0.4.1 patch release. Full findings are in
+The 0.4.1 patch addressed the issues found in the Vardoger 0.4.0 audit.
+The fixes are included in 0.5.0. See
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#cline-4x).
 
 - **Host change:** Replit acquired Cline on 2026-12-16

@@ -11,8 +11,8 @@
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; the routing below ships in the
-upcoming 0.4.1 patch release. Full findings are in
+The routing change from the Vardoger 0.4.0 audit shipped in 0.4.1 and
+is included in 0.5.0. See
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#legacy-windsurf--cascade--devin).
 
 - **Obsolete:** history under `~/.codeium/windsurf/` (Cascade produces no new

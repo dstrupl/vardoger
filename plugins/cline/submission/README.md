@@ -6,15 +6,9 @@ Cline's current catalog.
 
 ## Status (2026-12-21)
 
-PR #143 is dormant: `cline/marketplace` has had no merges since 2026-09-18.
-Replit acquired Cline on 2026-12-16; hosted sign-ups are closed and Cline
-credits/ClinePass end on 2027-01-15, while the open-source extension and CLI
-continue with your own provider keys. The legacy
-`cline/mcp-marketplace#1394` issue is to be closed as superseded by PR #143.
-
-The entry's install command and MCP runtime remain valid, but Vardoger 0.4.0
-does not read Cline 4.x history (`~/.cline/data/sessions/`); a fix is planned
-for 0.4.1. See
+PR #143 remains open. The legacy `cline/mcp-marketplace#1394` issue was closed
+as superseded. The published 0.5.0 CLI supports Cline 4.x history, and direct
+setup is available via `vardoger setup cline`. See
 [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#cline-4x).
 
 ## Prepared upstream file

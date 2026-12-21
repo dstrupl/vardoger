@@ -9,8 +9,8 @@ A Codex plugin that analyzes your conversation history and generates personalize
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; the fixes below ship in the upcoming
-0.4.1 patch release. Full findings are in
+The 0.4.1 patch addressed the issues found in the Vardoger 0.4.0 audit.
+The fixes are included in 0.5.0. See
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openai-codex).
 
 - **Works:** history from `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, rules
@@ -57,8 +57,8 @@ records the Git source in `$CODEX_HOME/config.toml`. Pull later releases with:
 codex plugin marketplace upgrade vardoger
 ```
 
-The repository marketplace is live and the `0.3.2` Git-source install has been
-verified from a clean Codex home. Vardoger is not yet in OpenAI's universal
+The repository marketplace points to the 0.5.0 plugin manifests. A previous
+Git-source install was verified from a clean Codex home. Vardoger is not yet in OpenAI's universal
 Plugin Directory; that separate submission is tracked in
 [`MARKETPLACE_STATUS.md`](../../MARKETPLACE_STATUS.md) and follows OpenAI's
 [plugin submission process](https://developers.openai.com/plugins/deploy/submission).
@@ -75,8 +75,8 @@ overlay. Since 0.4.1 the root `plugin.json` carries the OpenAI listing under
 `extensions.com.openai` with `requires_local_executor: true` (the skill runs
 the local `vardoger` CLI, so the listing is desktop-only); the overlay sets
 the same flag and an identical interface, and the submission builder rejects
-any drift between the two. Rebuilding the archive and re-running the reviewer
-tests after the 0.4.1 release remain before the official directory retry.
+any drift between the two. The 0.5.0 archive passed local validation. Run the
+reviewer tests and confirm the Skills-only portal path before submitting.
 
 ### Option B — Local marketplace (`pipx` + `vardoger setup codex`, always works)
 

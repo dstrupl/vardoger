@@ -27,8 +27,8 @@ Audited against released Vardoger 0.4.0; full findings are in
   `~/.config/devin/AGENTS.md`, which remains valid.
 - **Live acceptance:** still account-gated; coverage is synthetic only.
 - **Windsurf routes here since 0.4.1:** Cascade was removed from Devin
-  Desktop on 2026-09-08. In the upcoming 0.4.1 release,
-  `vardoger setup windsurf` prints a deprecation notice and runs
+  Desktop on 2026-09-08. `vardoger setup windsurf` prints a deprecation
+  notice and runs
   `vardoger setup devin`, and `--platform windsurf --scope global` writes the
   same fenced block in `~/.config/devin/AGENTS.md` that `--platform devin`
   uses. Project rules for the legacy slug stay at
