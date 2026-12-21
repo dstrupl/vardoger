@@ -5,13 +5,17 @@
 Cline reads user-global rules from ``~/Documents/Cline/Rules``. vardoger
 owns a dedicated ``vardoger.md`` file in that directory.
 
-Cline reads project rules from either:
+Cline reads project rules from ``<project>/.cline/rules/`` (current layout)
+and from the deprecated ``<project>/.clinerules`` file or directory. vardoger
+picks the project target as follows:
 
-* ``<project>/.clinerules`` — a single markdown file. vardoger manages a
-  fenced section (``<!-- vardoger:start -->`` / ``<!-- vardoger:end -->``)
-  to avoid clobbering hand-authored content.
-* ``<project>/.clinerules/`` — a directory of rules files. When a directory
-  exists, vardoger owns a dedicated file inside it: ``vardoger.md``.
+* ``<project>/.cline/rules/vardoger.md`` already exists — keep using it.
+* ``<project>/.clinerules/`` is a directory — vardoger owns a dedicated
+  ``vardoger.md`` inside it.
+* ``<project>/.clinerules`` is a file — vardoger manages a fenced section
+  (``<!-- vardoger:start -->`` / ``<!-- vardoger:end -->``) to avoid
+  clobbering hand-authored content.
+* Otherwise — vardoger owns ``<project>/.cline/rules/vardoger.md``.
 """
 
 from __future__ import annotations
@@ -46,8 +50,9 @@ def write_cline_rules(
     """Write vardoger rules for Cline and return the path written.
 
     Global rules use Cline's documented user rules directory. Project rules
-    retain the existing ``.clinerules`` file-or-directory behavior and require
-    a real project marker (see https://github.com/dstrupl/vardoger/issues/21).
+    keep an existing ``.clinerules`` file-or-directory layout, otherwise use
+    ``.cline/rules/vardoger.md``, and require a real project marker (see
+    https://github.com/dstrupl/vardoger/issues/21).
     """
     if scope == "project":
         ensure_project(project_path or Path.cwd(), platform="Cline")
@@ -128,15 +133,21 @@ def _wrap(content: str) -> str:
 def _resolve_project_target(project_path: Path | None) -> tuple[Path, bool]:
     """Return (path, uses_dedicated_file).
 
-    If ``.clinerules`` exists as a directory, target ``.clinerules/vardoger.md``
-    as a dedicated file. Otherwise target the ``.clinerules`` file itself with
-    a fenced section.
+    An existing ``.cline/rules/vardoger.md`` stays the target. Otherwise a
+    legacy ``.clinerules`` directory gets a dedicated ``vardoger.md``, a
+    legacy ``.clinerules`` file gets a fenced section, and projects without
+    either use the current ``.cline/rules/vardoger.md`` location.
     """
     base = project_path or Path.cwd()
-    candidate = base / ".clinerules"
-    if candidate.is_dir():
-        return candidate / "vardoger.md", True
-    return candidate, False
+    current = base / ".cline" / "rules" / "vardoger.md"
+    if current.is_file():
+        return current, True
+    legacy = base / ".clinerules"
+    if legacy.is_dir():
+        return legacy / "vardoger.md", True
+    if legacy.is_file():
+        return legacy, False
+    return current, True
 
 
 def _resolve_target(scope: str, project_path: Path | None) -> tuple[Path, bool]:

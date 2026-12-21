@@ -638,7 +638,7 @@ def test_vardoger_write_cline_supports_project_scope(
     fake_home: Path,
     project_cwd: Path,
 ) -> None:
-    """Explicit project scope preserves Cline's existing .clinerules behavior."""
+    """Explicit project scope writes Cline's current ``.cline/rules`` location."""
     result = mcp_server.vardoger_write(
         "# Personalization\n\n- keep things local\n",
         platform="cline",
@@ -646,8 +646,8 @@ def test_vardoger_write_cline_supports_project_scope(
         project_path=str(project_cwd),
     )
     assert "wrote personalization" in result
-    clinerules = project_cwd / ".clinerules"
-    assert clinerules.is_file() or (clinerules / "vardoger.md").is_file()
+    assert (project_cwd / ".cline" / "rules" / "vardoger.md").is_file()
+    assert not (project_cwd / ".clinerules").exists()
 
 
 def test_vardoger_feedback_records_against_correct_state_key(fake_home: Path) -> None:

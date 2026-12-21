@@ -462,9 +462,9 @@ def test_analyze_writes_cline_personalization(
         lambda **_: make_conversations(),
     )
     main(["analyze", "--platform", "cline", "--scope", "project", "--full"])
-    rules = project_cwd / ".clinerules"
+    rules = project_cwd / ".cline" / "rules" / "vardoger.md"
     assert rules.is_file()
-    assert "<!-- vardoger:start -->" in rules.read_text()
+    assert not (project_cwd / ".clinerules").exists()
 
 
 def test_analyze_writes_global_cline_personalization_by_default(
