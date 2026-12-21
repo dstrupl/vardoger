@@ -9,6 +9,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from pydantic import ValidationError
+
+from vardoger.models import PiSettings
+
 
 @dataclass(frozen=True)
 class ClaudeCodeConfig:
@@ -135,6 +139,55 @@ class ClineConfig:
 
 
 @dataclass(frozen=True)
+class PiConfig:
+    """Filesystem locations owned by the pi coding agent.
+
+    ``PI_CODING_AGENT_DIR`` replaces the ``~/.pi/agent`` directory that holds
+    settings, user skills, prompt templates, and the user-global context file.
+    Session storage resolves like pi itself: ``PI_CODING_AGENT_SESSION_DIR``,
+    then the ``sessionDir`` setting in ``<agent_dir>/settings.json``, then
+    ``<agent_dir>/sessions``. A relative ``sessionDir`` resolves against the
+    directory pi was started in, which differs per session, so Vardoger only
+    honors absolute (or ``~``-prefixed) values.
+    """
+
+    agent_dir: Path
+    sessions_dir: Path
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> PiConfig:
+        """Build configuration from pi's directory overrides and ``settings.json``."""
+        values = os.environ if environ is None else environ
+        agent_dir = _env_path(values, "PI_CODING_AGENT_DIR") or Path.home() / ".pi" / "agent"
+        sessions_dir = (
+            _env_path(values, "PI_CODING_AGENT_SESSION_DIR")
+            or _pi_settings_session_dir(agent_dir / "settings.json")
+            or agent_dir / "sessions"
+        )
+        return cls(agent_dir=agent_dir, sessions_dir=sessions_dir)
+
+    @property
+    def skills_dir(self) -> Path:
+        """User-global skills directory scanned by pi."""
+        return self.agent_dir / "skills"
+
+    @property
+    def prompts_dir(self) -> Path:
+        """User-global prompt templates exposed as slash commands."""
+        return self.agent_dir / "prompts"
+
+    @property
+    def agents_path(self) -> Path:
+        """Default user-global ``AGENTS.md`` managed by Vardoger."""
+        return self.agent_dir / "AGENTS.md"
+
+    @property
+    def agents_override_path(self) -> Path:
+        """Optional override that pi loads instead of the agent-dir ``AGENTS.md``."""
+        return self.agent_dir / "AGENTS.override.md"
+
+
+@dataclass(frozen=True)
 class OpenClawConfig:
     """Opt-in access to OpenClaw's documented local Gateway CLI.
 
@@ -164,3 +217,19 @@ def _env_path(values: Mapping[str, str], name: str) -> Path | None:
     """Return the expanded path stored in ``name``, or ``None`` when unset/blank."""
     configured = values.get(name, "").strip()
     return Path(configured).expanduser() if configured else None
+
+
+def _pi_settings_session_dir(settings_path: Path) -> Path | None:
+    """Return pi's absolute ``sessionDir`` setting, or ``None`` when unusable."""
+    try:
+        raw = settings_path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    try:
+        configured = (PiSettings.model_validate_json(raw).sessionDir or "").strip()
+    except ValidationError:
+        return None
+    if not configured:
+        return None
+    path = Path(configured).expanduser()
+    return path if path.is_absolute() else None
