@@ -41,6 +41,7 @@ _PLATFORM_STATE_KEY = {
     "devin": "devin",
     "pi": "pi",
     "vscode": "vscode",
+    "opencode": "opencode",
 }
 
 _BULLET_RE = re.compile(r"^\s*[-*]\s+(?P<text>.+?)\s*$")
@@ -107,6 +108,12 @@ def _vscode_reader(scope: str, project_path: Path | None) -> str | None:
     return read_vscode_rules(scope=scope, project_path=project_path)
 
 
+def _opencode_reader(scope: str, project_path: Path | None) -> str | None:
+    from vardoger.writers.opencode import read_opencode_rules
+
+    return read_opencode_rules(scope=scope, project_path=project_path)
+
+
 _READ_RULES_DISPATCH = {
     "cursor": _cursor_reader,
     "claude-code": _claude_code_reader,
@@ -118,6 +125,7 @@ _READ_RULES_DISPATCH = {
     "devin": _devin_reader,
     "pi": _pi_reader,
     "vscode": _vscode_reader,
+    "opencode": _opencode_reader,
 }
 
 

@@ -57,12 +57,20 @@ def analyze_skill_body(platform_slug: str, platform_name: str) -> str:
     if platform_slug == "vscode":
         sources_note = load_prompt("vscode_history_compatibility")
         return f"{sources_note}\n\n{body}"
+    if platform_slug == "opencode":
+        history_note = load_prompt("opencode_history_note")
+        return f"{history_note}\n\n{body}"
     return body
 
 
 def pi_vardoger_command() -> str:
     """Return pi's ``/vardoger`` prompt template (frontmatter included)."""
     return load_prompt("pi_vardoger_command")
+
+
+def opencode_command_prompt() -> str:
+    """Return the Markdown ``/vardoger`` command installed into OpenCode."""
+    return load_prompt("opencode_command")
 
 
 def feedback_context_prompt(

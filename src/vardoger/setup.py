@@ -13,18 +13,21 @@ Handles post-install registration for each supported platform:
   - Pi: installs a skill and /vardoger prompt template; prints the MCP command
   - GitHub Copilot in VS Code: installs a personal skill and prints the
     ``code --add-mcp`` registration command
+  - OpenCode: installs a native skill and /vardoger command, prints the MCP
+    registration command and the history opt-in instructions
 """
 
 from __future__ import annotations
 
 import shlex
+import shutil
 import sys
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from vardoger import __version__
-from vardoger.config import ClineConfig, CopilotConfig, PiConfig, VSCodeConfig
+from vardoger.config import ClineConfig, CopilotConfig, OpenCodeConfig, PiConfig, VSCodeConfig
 from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
 from vardoger.models import (
     ClaudePluginManifest,
@@ -40,8 +43,9 @@ from vardoger.models import (
     PluginAuthor,
     VSCodeMcpServerDefinition,
 )
-from vardoger.prompts import analyze_skill_body, pi_vardoger_command
+from vardoger.prompts import analyze_skill_body, opencode_command_prompt, pi_vardoger_command
 from vardoger.writers.cline import cline_global_rules_dir
+from vardoger.writers.opencode import claude_fallback_notice
 from vardoger.writers.windsurf import legacy_global_rules_path
 
 CLAUDE_PLUGIN_MANIFEST = ClaudePluginManifest(
@@ -107,12 +111,14 @@ _PLATFORM_LABELS: dict[str, str] = {
     "devin": "Devin Local",
     "pi": "Pi",
     "vscode": "GitHub Copilot in VS Code",
+    "opencode": "OpenCode",
 }
 
 _PLATFORM_SKILL_NAMES: dict[str, str] = {
     "cline": "vardoger-analyze",
     "pi": "vardoger-analyze",
     "vscode": "vardoger-analyze",
+    "opencode": "vardoger-analyze",
 }
 
 VSCODE_MCP_SERVER = VSCodeMcpServerDefinition(
@@ -465,6 +471,69 @@ def setup_vscode() -> None:
     print()
     print("Optional: register the vardoger MCP server with VS Code:")
     print(f"  code --add-mcp '{VSCODE_MCP_SERVER.model_dump_json()}'")
+    print()
+    _print_getting_started()
+
+
+def setup_opencode() -> None:
+    """Install OpenCode's skill and command; print MCP and history opt-in steps.
+
+    Nothing is registered by running the OpenCode CLI: the MCP command is
+    printed for the user to run, and the global ``AGENTS.md`` is left alone
+    because creating it disables OpenCode's ``~/.claude/CLAUDE.md`` fallback.
+    """
+    config = OpenCodeConfig.from_env()
+    skill_dir = config.skills_dir / _PLATFORM_SKILL_NAMES["opencode"]
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(_render_skill("opencode"), encoding="utf-8")
+
+    command_path = config.commands_dir / "vardoger.md"
+    command_path.parent.mkdir(parents=True, exist_ok=True)
+    command_path.write_text(opencode_command_prompt(), encoding="utf-8")
+
+    binary_found = shutil.which(config.binary) is not None
+    mcp_env = ["--env", "VARDOGER_MCP_PLATFORM=opencode", "--env", "VARDOGER_OPENCODE_HISTORY=1"]
+    if config.binary != "opencode":
+        mcp_env.extend(("--env", f"VARDOGER_OPENCODE_BIN={config.binary}"))
+    mcp_command = shlex.join(
+        [
+            config.binary if binary_found else "opencode",
+            "mcp",
+            "add",
+            "vardoger",
+            "--global",
+            *mcp_env,
+            "--",
+            sys.executable,
+            "-m",
+            "vardoger.mcp_server",
+        ]
+    )
+
+    print(f"Installed OpenCode skill at {skill_dir}")
+    print(f"Installed OpenCode /vardoger command at {command_path}")
+    print()
+    print("History access is opt-in: Vardoger reads OpenCode history only through")
+    print("the official `opencode` CLI, which talks to your running OpenCode service.")
+    print("It never opens OpenCode's database. To allow it, set:")
+    print("  export VARDOGER_OPENCODE_HISTORY=1")
+    if not binary_found:
+        print(f"The OpenCode CLI '{config.binary}' is not on PATH; also set:")
+        print("  export VARDOGER_OPENCODE_BIN=/full/path/to/opencode")
+    print("For the skill and /vardoger command, the OpenCode service must see the")
+    print("same variables; persist them and restart the service:")
+    print("  opencode service set env VARDOGER_OPENCODE_HISTORY 1")
+    print("  opencode service restart")
+    print()
+    print("Optional: register the Vardoger MCP server globally (omit the")
+    print("VARDOGER_OPENCODE_HISTORY env to keep history access off):")
+    print(f"  {mcp_command}")
+    notice = claude_fallback_notice(config)
+    if notice is not None:
+        print()
+        print(f"Note: {notice}")
+    print()
+    print("Then run `vardoger analyze --platform opencode` or use /vardoger in OpenCode.")
     print()
     _print_getting_started()
 

@@ -335,6 +335,7 @@ def test_setup_pi_honors_agent_dir_override(
         ("devin", (".config", "devin", "skills", "analyze", "SKILL.md")),
         ("pi", (".pi", "agent", "skills", "vardoger-analyze", "SKILL.md")),
         ("vscode", (".copilot", "skills", "vardoger-analyze", "SKILL.md")),
+        ("opencode", (".config", "opencode", "skills", "vardoger-analyze", "SKILL.md")),
     ],
 )
 def test_setup_skill_has_valid_frontmatter(
@@ -355,7 +356,7 @@ def test_setup_skill_has_valid_frontmatter(
     frontmatter = "\n".join(lines[1:closing_idx])
 
     expected_skill_name = (
-        "vardoger-analyze" if platform in {"cline", "pi", "vscode"} else "analyze"
+        "vardoger-analyze" if platform in {"cline", "pi", "vscode", "opencode"} else "analyze"
     )
     assert f"name: {expected_skill_name}" in frontmatter
     assert "description:" in frontmatter
@@ -405,6 +406,7 @@ def test_status_default_covers_all_platforms(
         "devin",
         "pi",
         "vscode",
+        "opencode",
     ):
         assert platform in out
     assert out.count("never generated") >= 9
@@ -982,6 +984,7 @@ def test_compare_all_json_lists_every_platform(
         "devin",
         "pi",
         "vscode",
+        "opencode",
     }
 
 
@@ -1180,3 +1183,100 @@ def test_save_checkpoint_records_keyed_conversations_by_fingerprint(tmp_path: Pa
         store.is_changed_key("codex", "keyed/session/s1", "s1:100"),
         store.is_changed_key("codex", "keyed/session/s1", "s1:101"),
     ) == (False, True)
+
+
+# ---------------------------------------------------------------------------
+# OpenCode
+# ---------------------------------------------------------------------------
+
+
+def test_setup_opencode_installs_skill_and_command_and_prints_steps(
+    fake_home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+
+    monkeypatch.setattr("vardoger.setup.shutil.which", lambda _name: None)
+    claude_md = fake_home / ".claude" / "CLAUDE.md"
+    claude_md.parent.mkdir()
+    claude_md.write_text("# Claude rules\n")
+
+    main(["setup", "opencode"])
+
+    out = capsys.readouterr().out
+    config_dir = fake_home / ".config" / "opencode"
+    command = (config_dir / "commands" / "vardoger.md").read_text(encoding="utf-8")
+    assert (config_dir / "skills" / "vardoger-analyze" / "SKILL.md").is_file()
+    assert command.startswith("---\ndescription:")
+    assert "vardoger-analyze" in command
+    assert not (config_dir / "AGENTS.md").exists()
+    assert "export VARDOGER_OPENCODE_HISTORY=1" in out
+    assert "VARDOGER_OPENCODE_BIN=/full/path/to/opencode" in out
+    assert "opencode service set env VARDOGER_OPENCODE_HISTORY 1" in out
+    assert (
+        "opencode mcp add vardoger --global --env VARDOGER_MCP_PLATFORM=opencode "
+        f"--env VARDOGER_OPENCODE_HISTORY=1 -- {sys.executable} -m vardoger.mcp_server"
+    ) in out
+    assert f"stop reading {claude_md}" in out
+
+
+def test_setup_opencode_forwards_configured_binary_to_mcp_command(
+    fake_home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VARDOGER_OPENCODE_BIN", "/opt/oc/opencode-cli")
+    monkeypatch.setattr("vardoger.setup.shutil.which", lambda name: name)
+
+    main(["setup", "opencode"])
+
+    out = capsys.readouterr().out
+    assert "/opt/oc/opencode-cli mcp add vardoger --global" in out
+    assert "--env VARDOGER_OPENCODE_BIN=/opt/oc/opencode-cli" in out
+    assert "VARDOGER_OPENCODE_BIN=/full/path" not in out
+    assert "stop reading" not in out
+
+
+def test_prepare_opencode_disabled_exits_with_opt_in_hint(
+    fake_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["prepare", "--platform", "opencode"])
+
+    assert exc.value.code == 2
+    assert "set VARDOGER_OPENCODE_HISTORY=1" in capsys.readouterr().err
+
+
+def test_analyze_opencode_checkpoints_sessions_by_fingerprint(
+    fake_home: Path,
+    project_cwd: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from vardoger.history.models import HistorySource
+
+    sources = [HistorySource("opencode/session/s1", "s1:100")]
+    exported: list[str] = []
+
+    def _reader(source_filter=None, **_kwargs: object) -> list[Conversation]:
+        accepted = [s for s in sources if source_filter is None or source_filter(s)]
+        exported.extend(s.key for s in accepted)
+        return [
+            Conversation(
+                messages=[Message(role="user", content="Hi")],
+                platform="opencode",
+                session_id=s.key,
+                source_path=s.key,
+                source_fingerprint=s.fingerprint,
+            )
+            for s in accepted
+        ]
+
+    monkeypatch.setattr("vardoger.history.opencode.read_opencode_history", _reader)
+
+    main(["analyze", "--platform", "opencode", "--scope", "project"])
+    main(["analyze", "--platform", "opencode", "--scope", "project"])
+    sources[0] = HistorySource("opencode/session/s1", "s1:200")
+    main(["analyze", "--platform", "opencode", "--scope", "project"])
+
+    out = capsys.readouterr().out
+    assert exported == ["opencode/session/s1", "opencode/session/s1"]
+    assert "No new conversations for opencode (1 unchanged, skipped)." in out
+    assert "<!-- vardoger:opencode:start -->" in (project_cwd / "AGENTS.md").read_text()

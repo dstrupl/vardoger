@@ -330,3 +330,100 @@ def test_keyed_sources_count_new_and_changed(tmp_path, monkeypatch):
     report = check_staleness("codex", checkpoint=store)
 
     assert (report.new_conversations, report.changed_conversations) == (1, 1)
+
+
+def test_opencode_disabled_never_generated_explains_opt_in(tmp_path, monkeypatch):
+    monkeypatch.delenv("VARDOGER_OPENCODE_HISTORY", raising=False)
+
+    def _fail():
+        message = "must not run the OpenCode CLI"
+        raise AssertionError(message)
+
+    monkeypatch.setattr("vardoger.staleness._keyed_source_discovery", lambda: {"opencode": _fail})
+
+    report = check_staleness("opencode", checkpoint=CheckpointStore(state_dir=tmp_path))
+
+    assert report == StalenessReport(
+        platform="opencode",
+        is_stale=True,
+        days_since_generation=None,
+        new_conversations=0,
+        changed_conversations=0,
+        reason=(
+            "never generated — set VARDOGER_OPENCODE_HISTORY=1 to let vardoger read "
+            "OpenCode history through the opencode CLI"
+        ),
+    )
+
+
+def test_opencode_disabled_after_generation_skips_cli(tmp_path, monkeypatch):
+    monkeypatch.delenv("VARDOGER_OPENCODE_HISTORY", raising=False)
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_generation("opencode", conversations_analyzed=1, output_path="/out")
+
+    def _fail():
+        message = "must not run the OpenCode CLI"
+        raise AssertionError(message)
+
+    monkeypatch.setattr("vardoger.staleness._keyed_source_discovery", lambda: {"opencode": _fail})
+
+    report = check_staleness("opencode", checkpoint=store)
+
+    assert report.reason == (
+        "fresh (last updated 0 days ago); OpenCode conversation deltas unavailable "
+        "while VARDOGER_OPENCODE_HISTORY is unset"
+    )
+
+
+def test_opencode_enabled_counts_keyed_sessions(tmp_path, monkeypatch):
+    from vardoger.history.models import HistorySource
+
+    monkeypatch.setenv("VARDOGER_OPENCODE_HISTORY", "1")
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_key("opencode", "opencode/session/a", "a:1")
+    store.record_generation("opencode", conversations_analyzed=1, output_path="/out")
+    sources = [
+        HistorySource("opencode/session/a", "a:2"),
+        HistorySource("opencode/session/b", "b:1"),
+    ]
+    monkeypatch.setattr(
+        "vardoger.staleness._keyed_source_discovery", lambda: {"opencode": lambda: sources}
+    )
+
+    report = check_staleness("opencode", checkpoint=store)
+
+    assert (report.new_conversations, report.changed_conversations) == (1, 1)
+
+
+def test_opencode_cli_failure_is_reported_as_unsupported_backend(tmp_path, monkeypatch):
+    from vardoger.history.opencode import UnsupportedOpenCodeHistoryError
+
+    monkeypatch.setenv("VARDOGER_OPENCODE_HISTORY", "1")
+    store = CheckpointStore(state_dir=tmp_path)
+    store.record_generation("opencode", conversations_analyzed=1, output_path="/out")
+
+    def _broken():
+        message = "OpenCode CLI missing."
+        raise UnsupportedOpenCodeHistoryError(message)
+
+    monkeypatch.setattr(
+        "vardoger.staleness._keyed_source_discovery", lambda: {"opencode": _broken}
+    )
+
+    report = check_staleness("opencode", checkpoint=store)
+
+    assert report == StalenessReport(
+        platform="opencode",
+        is_stale=True,
+        days_since_generation=0,
+        new_conversations=0,
+        changed_conversations=0,
+        reason="unsupported history backend: OpenCode CLI missing.",
+    )
+
+
+def test_keyed_source_discovery_registers_opencode():
+    from vardoger.history.opencode import discover_opencode_sources
+    from vardoger.staleness import _keyed_source_discovery
+
+    assert _keyed_source_discovery() == {"opencode": discover_opencode_sources}

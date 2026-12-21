@@ -42,6 +42,7 @@ from vardoger.writers.copilot import clear_copilot_rules, write_copilot_rules
 from vardoger.writers.cursor import clear_cursor_rules, write_cursor_rules
 from vardoger.writers.devin import clear_devin_rules, write_devin_rules
 from vardoger.writers.openclaw import clear_openclaw_rules, write_openclaw_rules
+from vardoger.writers.opencode import clear_opencode_rules, write_opencode_rules
 from vardoger.writers.pi import clear_pi_rules, write_pi_rules
 from vardoger.writers.vscode import clear_vscode_rules, write_vscode_rules
 from vardoger.writers.windsurf import clear_windsurf_rules, write_windsurf_rules
@@ -59,6 +60,7 @@ PLATFORM_KEY = {
     "devin": "devin",
     "pi": "pi",
     "vscode": "vscode",
+    "opencode": "opencode",
 }
 
 PLATFORM_CHOICES = [
@@ -72,6 +74,7 @@ PLATFORM_CHOICES = [
     "devin",
     "pi",
     "vscode",
+    "opencode",
 ]
 
 
@@ -144,7 +147,7 @@ _SourceFilter = Callable[[HistorySource], bool]
 
 # Platforms whose readers take ``source_filter`` (keyed checkpoints) instead
 # of ``file_filter`` (file-content checkpoints).
-_KEYED_SOURCE_PLATFORMS: frozenset[str] = frozenset()
+_KEYED_SOURCE_PLATFORMS: frozenset[str] = frozenset({"opencode"})
 
 
 def _cursor_reader(file_filter: _FileFilter | None = None) -> list[Conversation]:
@@ -201,6 +204,12 @@ def _vscode_reader(file_filter: _FileFilter | None = None) -> list[Conversation]
     return read_vscode_history(file_filter=file_filter)
 
 
+def _opencode_reader(source_filter: _SourceFilter | None = None) -> list[Conversation]:
+    from vardoger.history.opencode import read_opencode_history
+
+    return read_opencode_history(source_filter=source_filter)
+
+
 _HISTORY_DISPATCH: dict[str, Callable[..., list[Conversation]]] = {
     "cursor": _cursor_reader,
     "claude-code": _claude_code_reader,
@@ -212,6 +221,7 @@ _HISTORY_DISPATCH: dict[str, Callable[..., list[Conversation]]] = {
     "devin": _devin_reader,
     "pi": _pi_reader,
     "vscode": _vscode_reader,
+    "opencode": _opencode_reader,
 }
 
 
@@ -282,6 +292,9 @@ _WRITE_DISPATCH: dict[str, Callable[..., Path]] = {
     "vscode": lambda content, scope, project_path: write_vscode_rules(
         content, scope=scope, project_path=project_path
     ),
+    "opencode": lambda content, scope, project_path: write_opencode_rules(
+        content, scope=scope, project_path=project_path
+    ),
 }
 
 _CLEAR_DISPATCH: dict[str, Callable[..., bool]] = {
@@ -303,6 +316,9 @@ _CLEAR_DISPATCH: dict[str, Callable[..., bool]] = {
     "devin": lambda scope, project_path: clear_devin_rules(scope=scope, project_path=project_path),
     "pi": lambda scope, project_path: clear_pi_rules(scope=scope, project_path=project_path),
     "vscode": lambda scope, project_path: clear_vscode_rules(
+        scope=scope, project_path=project_path
+    ),
+    "opencode": lambda scope, project_path: clear_opencode_rules(
         scope=scope, project_path=project_path
     ),
 }
@@ -408,6 +424,7 @@ def _run_setup(args: argparse.Namespace) -> None:
         "devin": setup.setup_devin,
         "pi": setup.setup_pi,
         "vscode": setup.setup_vscode,
+        "opencode": setup.setup_opencode,
     }
     handler = handlers.get(args.platform)
     if handler is not None:
@@ -1196,11 +1213,16 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     from vardoger.history.openclaw import UnsupportedOpenClawHistoryError
+    from vardoger.history.opencode import UnsupportedOpenCodeHistoryError
     from vardoger.profile import ProfileSelectionError
 
     try:
         _dispatch_command(args, parser)
-    except (UnsupportedOpenClawHistoryError, ProfileSelectionError) as exc:
+    except (
+        UnsupportedOpenClawHistoryError,
+        UnsupportedOpenCodeHistoryError,
+        ProfileSelectionError,
+    ) as exc:
         print(f"vardoger: {exc}", file=sys.stderr)
         sys.exit(2)
 

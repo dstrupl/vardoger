@@ -21,6 +21,7 @@ from pydantic import (
     ValidationError,
     ValidatorFunctionWrapHandler,
     WrapValidator,
+    model_validator,
 )
 
 # ---------------------------------------------------------------------------
@@ -580,6 +581,87 @@ class VSCodeWorkspace(BaseModel, extra="ignore"):
 
     folder: str | None = None
     workspace: str | None = None
+
+
+class OpenCodeSessionTime(BaseModel, extra="ignore"):
+    """Millisecond timestamps on an OpenCode V2 ``Session.Info``."""
+
+    created: int | float | None = None
+    updated: int | float | None = None
+    archived: int | float | None = None
+
+
+class OpenCodeLocation(BaseModel, extra="ignore"):
+    """Workspace location of an OpenCode V2 session."""
+
+    directory: str = ""
+
+
+class OpenCodeSessionInfo(BaseModel, extra="ignore"):
+    """The subset of OpenCode V2 ``Session.Info`` that Vardoger uses."""
+
+    id: str
+    parentID: str | None = None
+    time: OpenCodeSessionTime = Field(default_factory=OpenCodeSessionTime)
+    location: OpenCodeLocation = Field(default_factory=OpenCodeLocation)
+
+
+class OpenCodeSessionCursor(BaseModel, extra="ignore"):
+    """Opaque pagination cursors returned by ``session.list``."""
+
+    next: str | None = None
+    previous: str | None = None
+
+
+class OpenCodeSessionPage(BaseModel, extra="ignore"):
+    """One page of ``session.list`` / ``GET /api/session`` (``SessionsResponse``)."""
+
+    data: list[OpenCodeSessionInfo]
+    cursor: OpenCodeSessionCursor = Field(default_factory=OpenCodeSessionCursor)
+
+
+class OpenCodeMessageTime(BaseModel, extra="ignore"):
+    """Creation time (milliseconds) of an exported OpenCode V2 message."""
+
+    created: int | float | None = None
+
+
+class OpenCodeContentPart(BaseModel, extra="ignore"):
+    """One assistant content part: ``text``, ``reasoning``, or ``tool``."""
+
+    type: str = ""
+    text: str = ""
+
+
+class OpenCodeMessage(BaseModel, extra="ignore"):
+    """One exported OpenCode V2 message.
+
+    Only ``user`` (plain ``text``) and ``assistant`` (``content`` parts)
+    messages are consumed. Every other message type (system, synthetic,
+    skill, shell, compaction, ...) is reduced to its ``type`` before
+    validation so new or differently shaped variants never invalidate an
+    entire export.
+    """
+
+    type: str = ""
+    time: OpenCodeMessageTime = Field(default_factory=OpenCodeMessageTime)
+    text: str = ""
+    content: list[OpenCodeContentPart] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reduce_unconsumed_types(cls, data: Any) -> Any:
+        if isinstance(data, dict) and data.get("type") not in ("user", "assistant"):
+            kind = data.get("type")
+            return {"type": kind if isinstance(kind, str) else ""}
+        return data
+
+
+class OpenCodeSessionExport(BaseModel, extra="ignore"):
+    """Output of ``opencode session export <id>`` (``SessionTransfer.Data``)."""
+
+    info: OpenCodeSessionInfo
+    messages: list[OpenCodeMessage] = []
 
 
 # ---------------------------------------------------------------------------

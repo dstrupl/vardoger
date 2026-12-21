@@ -16,6 +16,7 @@ from vardoger.config import (
     CodexConfig,
     CopilotConfig,
     OpenClawConfig,
+    OpenCodeConfig,
     PiConfig,
     VSCodeConfig,
 )
@@ -231,3 +232,48 @@ def test_vscode_user_dirs_override_replaces_defaults(fake_home: Path) -> None:
         user_dirs=(Path("/a/User"), fake_home / "b" / "User"),
         import_dir=fake_home / ".vardoger" / "imports" / "vscode",
     )
+
+
+def test_opencode_config_defaults(fake_home: Path) -> None:
+    assert OpenCodeConfig.from_env({}) == OpenCodeConfig(
+        history_enabled=False,
+        binary="opencode",
+        server=None,
+        config_dir=fake_home / ".config" / "opencode",
+    )
+
+
+def test_opencode_config_reads_overrides(fake_home: Path, tmp_path: Path) -> None:
+    config = OpenCodeConfig.from_env(
+        {
+            "VARDOGER_OPENCODE_HISTORY": " Yes ",
+            "VARDOGER_OPENCODE_BIN": "~/bin/opencode-cli",
+            "VARDOGER_OPENCODE_SERVER": "http://127.0.0.1:4096",
+            "XDG_CONFIG_HOME": str(tmp_path / "xdg"),
+        }
+    )
+
+    assert config == OpenCodeConfig(
+        history_enabled=True,
+        binary=str(fake_home / "bin" / "opencode-cli"),
+        server="http://127.0.0.1:4096",
+        config_dir=tmp_path / "xdg" / "opencode",
+    )
+    assert (
+        config.agents_path,
+        config.skills_dir,
+        config.commands_dir,
+        config.claude_fallback_path,
+    ) == (
+        tmp_path / "xdg" / "opencode" / "AGENTS.md",
+        tmp_path / "xdg" / "opencode" / "skills",
+        tmp_path / "xdg" / "opencode" / "commands",
+        fake_home / ".claude" / "CLAUDE.md",
+    )
+
+
+def test_opencode_history_requires_explicit_true_value() -> None:
+    assert [
+        OpenCodeConfig.from_env({"VARDOGER_OPENCODE_HISTORY": value}).history_enabled
+        for value in ("", "0", "false", "no", "1", "on")
+    ] == [False, False, False, False, True, True]

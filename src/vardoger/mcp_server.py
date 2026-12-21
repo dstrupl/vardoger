@@ -4,9 +4,9 @@
 
 Exposes vardoger's analysis pipeline as MCP tools that operate on any
 supported platform (Cursor, Claude Code, Codex, OpenClaw, Copilot CLI,
-Windsurf, Cline, Devin, Pi, or GitHub Copilot in VS Code). Each tool takes an
-optional ``platform`` argument; if omitted, the server resolves the default
-platform in this order:
+Windsurf, Cline, Devin, Pi, GitHub Copilot in VS Code, or OpenCode). Each
+tool takes an optional ``platform`` argument; if omitted, the server resolves
+the default platform in this order:
 
 1. the ``VARDOGER_MCP_PLATFORM`` environment variable, or
 2. ``"cursor"`` (preserved for backwards compatibility with clients
@@ -73,6 +73,7 @@ PLATFORM_CHOICES: tuple[str, ...] = (
     "devin",
     "pi",
     "vscode",
+    "opencode",
 )
 
 PLATFORM_LABELS: dict[str, str] = {
@@ -86,6 +87,7 @@ PLATFORM_LABELS: dict[str, str] = {
     "devin": "Devin Local",
     "pi": "Pi",
     "vscode": "GitHub Copilot in VS Code",
+    "opencode": "OpenCode",
 }
 
 # ``CheckpointStore`` keys its platform dicts on the underscore variant so
@@ -103,6 +105,7 @@ _STATE_KEY: dict[str, str] = {
     "devin": "devin",
     "pi": "pi",
     "vscode": "vscode",
+    "opencode": "opencode",
 }
 
 _DEFAULT_SCOPE: dict[str, str] = {
@@ -116,6 +119,7 @@ _DEFAULT_SCOPE: dict[str, str] = {
     "devin": "global",
     "pi": "global",
     "vscode": "global",
+    "opencode": "global",
 }
 
 _DEFAULT_PLATFORM_ENV = "VARDOGER_MCP_PLATFORM"
@@ -179,6 +183,7 @@ _HISTORY_READER_QUALNAMES: dict[str, str] = {
     "devin": "vardoger.history.devin:read_devin_history",
     "pi": "vardoger.history.pi:read_pi_history",
     "vscode": "vardoger.history.vscode:read_vscode_history",
+    "opencode": "vardoger.history.opencode:read_opencode_history",
 }
 
 
@@ -203,7 +208,18 @@ _CLEARER_QUALNAMES: dict[str, str] = _qualnames("clear", "rules")
 # Cursor's writer predates the shared ``scope`` argument and doesn't accept
 # it; these platforms need the scope keyword forwarded.
 _WRITERS_TAKING_SCOPE: frozenset[str] = frozenset(
-    {"claude-code", "codex", "openclaw", "copilot", "windsurf", "cline", "devin", "pi", "vscode"}
+    {
+        "claude-code",
+        "codex",
+        "openclaw",
+        "copilot",
+        "windsurf",
+        "cline",
+        "devin",
+        "pi",
+        "vscode",
+        "opencode",
+    }
 )
 
 
@@ -589,6 +605,10 @@ _NOT_A_PROJECT_HINTS: dict[str, str] = {
         "into $COPILOT_HOME/copilot-instructions.md (or ~/.copilot when unset), "
         "the block shared with the copilot platform."
     ),
+    "opencode": (
+        "Pass project_path=<workspace root>, or use scope=global to write "
+        "into ~/.config/opencode/AGENTS.md."
+    ),
 }
 
 
@@ -609,7 +629,7 @@ def vardoger_status(platform: str = "") -> str:
 
     Args:
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default (env var
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default (env var
             ``VARDOGER_MCP_PLATFORM`` or ``cursor``).
 
     Returns:
@@ -635,7 +655,7 @@ def vardoger_personalize(platform: str = "") -> str:
 
     Args:
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default (env var
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default (env var
             ``VARDOGER_MCP_PLATFORM`` or ``cursor``).
 
     Returns:
@@ -679,7 +699,7 @@ def vardoger_prepare(batch: int = 0, platform: str = "") -> str:
     Args:
         batch: Batch number (1-based). 0 or omitted returns metadata only.
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default.
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default.
 
     Returns:
         JSON metadata for ``batch=0``, otherwise the summarize prompt
@@ -692,10 +712,11 @@ def vardoger_prepare(batch: int = 0, platform: str = "") -> str:
         return err or "vardoger: unknown platform."
 
     from vardoger.history.openclaw import UnsupportedOpenClawHistoryError
+    from vardoger.history.opencode import UnsupportedOpenCodeHistoryError
 
     try:
         batches = _get_batches(resolved)
-    except UnsupportedOpenClawHistoryError as exc:
+    except (UnsupportedOpenClawHistoryError, UnsupportedOpenCodeHistoryError) as exc:
         return f"vardoger: {exc}"
     total_convos = sum(len(b) for b in batches)
 
@@ -728,7 +749,7 @@ def vardoger_synthesize_prompt(platform: str = "") -> str:
 
     Args:
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default.
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default.
 
     Returns:
         The synthesis prompt text (optionally prefixed with feedback
@@ -784,7 +805,7 @@ def vardoger_write(
         content: The personalization markdown to write (with optional YAML
             frontmatter).
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default.
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default.
         scope: "global" or "project". Empty selects the platform's default
             (global for every platform). Ignored for Cursor.
         project_path: Optional project directory. For Cursor, leaving this
@@ -865,7 +886,7 @@ def vardoger_preview(
     Args:
         content: The proposed personalization (with optional YAML frontmatter).
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default.
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default.
         scope: "global" or "project". Empty selects the platform's default.
         project_path: Optional project directory. Empty uses the current
             working directory.
@@ -925,7 +946,7 @@ def vardoger_feedback(
     Args:
         kind: "accept" or "reject".
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default.
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default.
         reason: Optional free-text reason recorded on the feedback event.
         scope: "global" or "project". Empty selects the platform's default.
         project_path: Optional project directory. Empty uses the current
@@ -1111,7 +1132,7 @@ def vardoger_compare(window_days: int = 0, platform: str = "") -> str:
         window_days: Optional symmetric window in days around the cutoff.
             Use 0 (default) to include all history.
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin, pi, vscode. Empty uses the server default.
+            windsurf, cline, devin, pi, vscode, opencode. Empty uses the server default.
 
     Returns:
         ``QualityComparison.model_dump_json()`` — a JSON object with
@@ -1125,10 +1146,11 @@ def vardoger_compare(window_days: int = 0, platform: str = "") -> str:
 
     window: int | None = window_days if window_days and window_days > 0 else None
     from vardoger.history.openclaw import UnsupportedOpenClawHistoryError
+    from vardoger.history.opencode import UnsupportedOpenCodeHistoryError
 
     try:
         comp = compare_quality(resolved, window_days=window)
-    except UnsupportedOpenClawHistoryError as exc:
+    except (UnsupportedOpenClawHistoryError, UnsupportedOpenCodeHistoryError) as exc:
         return f"vardoger: {exc}"
     return comp.model_dump_json(indent=2)
 
