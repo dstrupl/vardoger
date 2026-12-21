@@ -5,6 +5,7 @@
 Claude Code reads modular rules from:
   <project>/.claude/rules/**/*.md   (project-level)
   ~/.claude/rules/*.md              (user-level, global)
+(``CLAUDE_CONFIG_DIR`` replaces ``~/.claude`` for the user-level rules.)
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from vardoger.config import ClaudeCodeConfig
 from vardoger.writers._projects import ensure_project
 
 logger = logging.getLogger(__name__)
@@ -22,7 +24,7 @@ def _rules_path(scope: str, project_path: Path | None) -> Path:
         base = project_path or Path.cwd()
         rules_dir = base / ".claude" / "rules"
     else:
-        rules_dir = Path.home() / ".claude" / "rules"
+        rules_dir = ClaudeCodeConfig.from_env().rules_dir
     return rules_dir / "vardoger.md"
 
 

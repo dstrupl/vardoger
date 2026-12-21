@@ -254,10 +254,8 @@ def _clear_platform(platform: str, scope: str, project_path: Path | None) -> boo
 
 def _get_reader_base(platform: str) -> Path:
     """Return the base directory for a platform's history files."""
-    from vardoger.config import CopilotConfig
-    from vardoger.history.claude_code import DEFAULT_CLAUDE_DIR
+    from vardoger.config import ClaudeCodeConfig, CodexConfig, CopilotConfig
     from vardoger.history.cline import DEFAULT_CLINE_DIR
-    from vardoger.history.codex import DEFAULT_CODEX_DIR
     from vardoger.history.cursor import DEFAULT_CURSOR_DIR
     from vardoger.history.devin import DEFAULT_DEVIN_DIR
     from vardoger.history.openclaw import DEFAULT_OPENCLAW_DIR
@@ -265,8 +263,8 @@ def _get_reader_base(platform: str) -> Path:
 
     return {
         "cursor": DEFAULT_CURSOR_DIR,
-        "claude-code": DEFAULT_CLAUDE_DIR,
-        "codex": DEFAULT_CODEX_DIR,
+        "claude-code": ClaudeCodeConfig.from_env().projects_dir,
+        "codex": CodexConfig.from_env().sessions_dir,
         "openclaw": DEFAULT_OPENCLAW_DIR,
         "copilot": CopilotConfig.from_env().session_state_dir,
         "windsurf": DEFAULT_WINDSURF_DIR,

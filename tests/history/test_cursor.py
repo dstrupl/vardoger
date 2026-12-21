@@ -134,3 +134,46 @@ def test_skips_empty_transcripts():
 def test_missing_directory():
     convos = read_cursor_history(cursor_dir=Path("/nonexistent"))
     assert convos == []
+
+
+def test_skips_subagent_transcripts(tmp_path: Path) -> None:
+    _write_transcript(
+        tmp_path,
+        "proj",
+        "parent",
+        [{"role": "user", "message": {"content": [{"type": "text", "text": "Mine"}]}}],
+    )
+    subagent = tmp_path / "proj" / "agent-transcripts" / "parent" / "subagents" / "child.jsonl"
+    subagent.parent.mkdir(parents=True)
+    subagent.write_text(
+        json.dumps({"role": "user", "message": {"content": "written by the parent agent"}}) + "\n"
+    )
+
+    assert discover_cursor_files(tmp_path) == [
+        (
+            tmp_path / "proj" / "agent-transcripts" / "parent" / "parent.jsonl",
+            "proj/agent-transcripts/parent/parent.jsonl",
+        )
+    ]
+
+
+def test_ignores_unknown_message_fields(tmp_path: Path) -> None:
+    _write_transcript(
+        tmp_path,
+        "proj",
+        "s-1",
+        [
+            {
+                "role": "assistant",
+                "message": {
+                    "content": [{"type": "text", "text": "Answer"}],
+                    "usage": {"input_tokens": 3},
+                    "stop_reason": None,
+                },
+            }
+        ],
+    )
+
+    [conversation] = read_cursor_history(cursor_dir=tmp_path)
+
+    assert conversation.messages[0].content == "Answer"

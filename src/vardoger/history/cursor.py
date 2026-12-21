@@ -1,9 +1,13 @@
 # Copyright 2026 David Strupl
 # SPDX-License-Identifier: Apache-2.0
-"""Read Cursor agent transcript JSONL files.
+"""Read Grok Build (formerly Cursor) agent transcript JSONL files.
 
-Cursor stores agent transcripts at:
+Grok Build keeps Cursor's transcript location:
   ~/.cursor/projects/<workspace-slug>/agent-transcripts/<uuid>/<uuid>.jsonl
+
+Subagent transcripts live under ``agent-transcripts/<parent>/subagents/``.
+Their "user" turns are written by the parent agent, not the user, so they are
+skipped.
 
 Each line is a JSON object with:
   - role: "user" or "assistant"
@@ -19,11 +23,13 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from vardoger.history.models import Conversation, Message, extract_text
-from vardoger.models import ContentBlock, CursorEntry
+from vardoger.models import CursorEntry
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_CURSOR_DIR = Path.home() / ".cursor" / "projects"
+
+SUBAGENT_DIR_NAME = "subagents"
 
 
 def discover_cursor_files(
@@ -42,6 +48,8 @@ def discover_cursor_files(
         if not transcripts_dir.is_dir():
             continue
         for jsonl_file in sorted(transcripts_dir.rglob("*.jsonl")):
+            if SUBAGENT_DIR_NAME in jsonl_file.relative_to(transcripts_dir).parts[:-1]:
+                continue
             rel = str(jsonl_file.relative_to(base))
             results.append((jsonl_file, rel))
     return results
@@ -66,16 +74,7 @@ def _parse_transcript(path: Path, project_slug: str, rel_path: str) -> Conversat
                 if entry.role not in ("user", "assistant"):
                     continue
 
-                raw_content = entry.message.get("content", [])
-                content: list[ContentBlock | str]
-                if isinstance(raw_content, list):
-                    content = raw_content
-                elif isinstance(raw_content, str):
-                    content = [raw_content]
-                else:
-                    continue
-
-                text = extract_text(content)
+                text = extract_text(entry.message.content)
                 if text.strip():
                     messages.append(Message(role=entry.role, content=text))
     except OSError as exc:
