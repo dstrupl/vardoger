@@ -42,9 +42,11 @@ vardoger setup cursor        # Grok Build. See Supported Platforms for other tar
 
 Then tell your assistant: **"Personalize my assistant."**
 
-> PyPI provides the current CLI. Plugin and registry listings can carry
-> different versions. See [marketplace status](./MARKETPLACE_STATUS.md)
-> for current versions, install routes, and pending submissions.
+> PyPI provides the current CLI. Install the latest plugins from the
+> Vardoger marketplaces for [Claude Code](plugins/claude-code/README.md#install-from-the-vardoger-marketplace),
+> [Codex](plugins/codex/README.md#install), and [Copilot CLI](plugins/copilot/README.md#install),
+> or from [npm for Pi](plugins/pi/README.md#install). See
+> [marketplace status](./MARKETPLACE_STATUS.md) for registry versions and pending submissions.
 
 > **Previous pre-releases.** `pipx install vardoger` installs the latest stable
 > release. The beta install paths below stay here for anyone still pinning

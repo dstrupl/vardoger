@@ -16,9 +16,9 @@ The fixes are included in 0.5.0. See
 - **Fixed in 0.4.1 — assistant messages:** 0.4.0 dropped every assistant
   message while parsing `~/.claude/projects/<slug>/*.jsonl`, because current
   Claude Code lines carry fields its parser rejected. 0.4.1 parses them again
-  (on the maintainer's data: 0 → 5,406 assistant messages). Upgrade to 0.5.0
-  and re-run the analysis with `--full` if a 0.4.0 run only saw your own
-  turns.
+  (on the maintainer's data: 0 → 5,406 assistant messages). Upgrade to the
+  latest release and re-run the analysis with `--full` if a 0.4.0 run only
+  saw your own turns.
 - **Fixed in 0.4.1 — host-injected turns:** system reminders, task
   notifications, slash-command plumbing, skill bodies, compaction summaries,
   interruption notices, meta lines, and any text that embeds Vardoger's own
@@ -35,18 +35,18 @@ The fixes are included in 0.5.0. See
 - **Catalog:** the community catalog still pins Vardoger 0.3.2 (commit
   `f813e9c`). The custom marketplace carries the 0.5.1 plugin.
 
-## Install from the Claude Code community catalog (recommended)
+## Install from the Vardoger marketplace
 
 ```bash
 pipx install vardoger
-claude plugin marketplace add anthropics/claude-plugins-community
-claude plugin install vardoger@claude-community
+claude plugin marketplace add dstrupl/vardoger
+claude plugin install vardoger@vardoger
 ```
 
-The catalog entry is public and installable, but it still pins the 0.3.2
-plugin package (commit `f813e9c`). The separate `pipx` command installs
-the current CLI for the bundled skill. Use the Vardoger marketplace below
-for the 0.5.1 plugin package.
+The [repository marketplace](../../.claude-plugin/marketplace.json) carries
+the current plugin. The `pipx` command installs the CLI that the skill calls.
+Inside Claude Code, use `/plugin marketplace add dstrupl/vardoger` and
+`/plugin install vardoger@vardoger`.
 
 ## Direct setup fallback
 
@@ -56,17 +56,6 @@ vardoger setup claude-code
 ```
 
 This creates the plugin directory at `~/.vardoger/plugins/claude-code/` and prints the activation command.
-
-## Install from the vardoger marketplace
-
-vardoger also ships a self-hosted Claude Code marketplace manifest at [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json) in the repo root. From inside Claude Code:
-
-```
-/plugin marketplace add dstrupl/vardoger
-/plugin install vardoger@vardoger
-```
-
-The first command registers this repo as a marketplace source; the second installs the plugin from it. You still need `pipx install vardoger` on your `$PATH` so the skill's CLI is available at runtime.
 
 ## Local Development Install
 
