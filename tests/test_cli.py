@@ -356,6 +356,45 @@ def test_analyze_writes_personalization(
     assert "conversations" in out
 
 
+def test_cline_checkpoint_resolves_every_history_source(
+    fake_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vardoger.history.cline import read_cline_history
+
+    cline_dir = tmp_path / "custom-cline"
+    monkeypatch.setenv("CLINE_DIR", str(cline_dir))
+    session = cline_dir / "data" / "sessions" / "s1" / "s1.messages.json"
+    session.parent.mkdir(parents=True)
+    session.write_text(
+        '{"version":1,"sessionId":"s1","messages":'
+        '[{"id":"m","role":"user","content":[{"type":"text","text":"Hi"}]}]}'
+    )
+    task = cline_dir / "data" / "tasks" / "t1" / "api_conversation_history.json"
+    task.parent.mkdir(parents=True)
+    task.write_text('[{"role":"user","content":"Hello"}]')
+    vscode_tasks = tmp_path / "vscode-tasks"
+    vscode_task = vscode_tasks / "v1" / "api_conversation_history.json"
+    vscode_task.parent.mkdir(parents=True)
+    vscode_task.write_text('[{"role":"user","content":"Hey"}]')
+    monkeypatch.setattr("vardoger.history.cline.DEFAULT_CLINE_DIR", vscode_tasks)
+    store = CheckpointStore(state_dir=tmp_path / "state")
+
+    _save_checkpoint(store, read_cline_history(), "cline")
+
+    assert {
+        rel: store.get_checkpoint("cline", rel) is not None
+        for rel in (
+            "sessions/s1/s1.messages.json",
+            "tasks/t1/api_conversation_history.json",
+            "v1/api_conversation_history.json",
+        )
+    } == {
+        "sessions/s1/s1.messages.json": True,
+        "tasks/t1/api_conversation_history.json": True,
+        "v1/api_conversation_history.json": True,
+    }
+
+
 def test_analyze_writes_copilot_personalization(
     fake_home: Path,
     project_cwd: Path,

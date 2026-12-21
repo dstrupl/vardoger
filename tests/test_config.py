@@ -6,7 +6,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vardoger.config import ClaudeCodeConfig, CodexConfig, CopilotConfig, OpenClawConfig
+from vardoger.config import (
+    ClaudeCodeConfig,
+    ClineConfig,
+    CodexConfig,
+    CopilotConfig,
+    OpenClawConfig,
+)
 
 
 def test_copilot_config_defaults_to_dot_copilot(fake_home: Path) -> None:
@@ -75,3 +81,46 @@ def test_codex_home_replaces_complete_default_root(tmp_path: Path) -> None:
     config = CodexConfig.from_env({"CODEX_HOME": f"  {tmp_path / 'x'}  "})
 
     assert config.home == tmp_path / "x"
+
+
+def test_cline_config_defaults_to_dot_cline(fake_home: Path) -> None:
+    config = ClineConfig.from_env({})
+
+    assert config == ClineConfig(
+        cline_dir=fake_home / ".cline",
+        data_dir=fake_home / ".cline" / "data",
+        sessions_dir=fake_home / ".cline" / "data" / "sessions",
+    )
+    assert config.legacy_tasks_dir == fake_home / ".cline" / "data" / "tasks"
+    assert config.skills_dir == fake_home / ".cline" / "skills"
+
+
+def test_cline_dir_relocates_derived_roots(tmp_path: Path) -> None:
+    root = tmp_path / "custom"
+
+    config = ClineConfig.from_env({"CLINE_DIR": str(root)})
+
+    assert config == ClineConfig(
+        cline_dir=root, data_dir=root / "data", sessions_dir=root / "data" / "sessions"
+    )
+    assert config.skills_dir == root / "skills"
+
+
+def test_cline_data_and_session_overrides_take_precedence(tmp_path: Path) -> None:
+    config = ClineConfig.from_env(
+        {
+            "CLINE_DIR": str(tmp_path / "root"),
+            "CLINE_DATA_DIR": str(tmp_path / "data"),
+            "CLINE_SESSION_DATA_DIR": "  ",
+        }
+    )
+
+    assert config == ClineConfig(
+        cline_dir=tmp_path / "root",
+        data_dir=tmp_path / "data",
+        sessions_dir=tmp_path / "data" / "sessions",
+    )
+    assert config.legacy_tasks_dir == tmp_path / "data" / "tasks"
+
+    explicit = ClineConfig.from_env({"CLINE_SESSION_DATA_DIR": str(tmp_path / "s")})
+    assert explicit.sessions_dir == tmp_path / "s"

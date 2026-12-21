@@ -357,6 +357,37 @@ class ClineConversation(BaseModel, extra="ignore"):
     messages: list[ClineMessage] = []
 
 
+class ClineSessionMessage(BaseModel, extra="ignore"):
+    """One stored message of a Cline 4.x ``<sessionId>.messages.json`` file.
+
+    The v1 contract always writes ``content`` as a list of Anthropic-native
+    blocks (``text``, ``thinking``, ``tool_use``, ``tool_result``, ...), but a
+    plain string is accepted defensively.
+    """
+
+    id: str = ""
+    role: str = ""
+    content: list[ContentBlock | str] | str = []
+    ts: int | None = None
+
+
+class ClineSessionMessagesFile(BaseModel, extra="ignore"):
+    """Top-level shape of a Cline 4.x session ``messages.json`` (contract v1)."""
+
+    version: int | None = None
+    agent: str | None = None
+    sessionId: str | None = None
+    messages: list[ClineSessionMessage] = []
+
+
+class ClineSessionManifest(BaseModel, extra="ignore"):
+    """The subset of a Cline 4.x ``<sessionId>.json`` manifest vardoger uses."""
+
+    session_id: str | None = None
+    cwd: str | None = None
+    workspace_root: str | None = None
+
+
 class AtifContentPart(BaseModel, extra="ignore"):
     """One text/image/audio part from an ATIF trajectory message."""
 
