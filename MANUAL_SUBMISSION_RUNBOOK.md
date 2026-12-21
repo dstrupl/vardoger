@@ -144,7 +144,7 @@ Owner steps once the rebuilt archive exists:
 
 - **Copilot default marketplace PR #56:** draft, refresh, and mark-ready steps
   are complete. Rebased 2026-12-21 onto upstream `b0216dbc` and bumped to
-  0.4.1 (head `bf1bd897`); awaiting review. Respond only to reviewer feedback
+  0.4.1 (head `ad255dc6`); awaiting review. Respond only to reviewer feedback
   until the 0.5.0 bump.
 - **ClawHub:** frozen on 2026-09-27. The owner declined mandatory MIT-0 terms
   and retained Apache-2.0. The listing shows 0.3.2 with a clean scan; do not
