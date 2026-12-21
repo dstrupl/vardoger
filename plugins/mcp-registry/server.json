@@ -25,7 +25,7 @@
       "environmentVariables": [
         {
           "name": "VARDOGER_MCP_PLATFORM",
-          "description": "Override the host platform identifier (cursor, claude-code, codex, copilot, devin, windsurf, cline, openclaw, pi, vscode, opencode). When unset, vardoger uses the calling host's defaults.",
+          "description": "Default platform for MCP tools when no platform is supplied. Choose cursor, claude-code, codex, copilot, devin, windsurf, cline, openclaw, pi, vscode, or opencode. When unset or empty, the default is cursor (Grok Build, formerly Cursor).",
           "isRequired": false,
           "isSecret": false,
           "format": "string"

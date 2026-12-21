@@ -7,8 +7,10 @@ Desktop's MCP gallery, VS Code's MCP picker, the enterprise Internal MCP
 Registry feature of Windsurf (now Devin Desktop), and other MCP hosts.
 
 The [public registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10)
-marks 0.4.1 as latest. The 0.5.0 package is on PyPI and the 0.5.0
-`server.json` is ready to publish.
+marks 0.5.0 as active and latest. Set `VARDOGER_MCP_PLATFORM` in your MCP
+client configuration to choose the default for tools that omit the
+`platform` argument. For example, set it to `codex` to use Codex history.
+An unset or empty value defaults to `cursor` (Grok Build, formerly Cursor).
 
 ## What's in this folder
 
@@ -61,5 +63,4 @@ curl -s 'https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&l
 ```
 
 Update [`../../MARKETPLACE_STATUS.md`](../../MARKETPLACE_STATUS.md) once the
-response includes the new version. The matching Phase 4 checkbox in
-[`../../PRD.md`](../../PRD.md) is already complete.
+response shows the new version as active and latest.

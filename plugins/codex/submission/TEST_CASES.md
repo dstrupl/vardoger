@@ -8,7 +8,7 @@ cases. These cases use only synthetic data and public Vardoger behavior.
 Use a disposable OS account or back up the reviewer's existing Codex files.
 Copy `fixtures/codex/rollout-review.jsonl` into
 `~/.codex/sessions/2026/07/09/rollout-review.jsonl`. Install
-`vardoger==0.4.0` with `pipx`, and ensure the executable is on `PATH`.
+`vardoger==0.5.0` with `pipx`, and ensure the executable is on `PATH`.
 
 For tests that inspect writing behavior, seed `~/.codex/AGENTS.md` with:
 
