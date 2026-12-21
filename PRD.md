@@ -2,7 +2,7 @@
 
 > **Version:** 0.4.1
 > **Last updated:** 2026-12-21
-> **Status:** Public beta (Phases 1–3 and 5 shipped; marketplace and host refresh in progress; Phase 8 0.4.1 patch prepared, 0.5.0 new hosts planned — see [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md))
+> **Status:** Public beta (Phases 1–3 and 5 shipped; marketplace and host refresh in progress; Phase 8: 0.4.1 released 2026-12-21; 0.5.0 new hosts in progress — pi, VS Code Copilot, and OpenCode on `main` — see [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md))
 >
 > **Implementation status legend:**
 > - [x] Implemented
@@ -378,10 +378,10 @@ Install via `pipx install vardoger && vardoger setup openclaw`. ClawHub publishi
 
 > **Status (2026-12-21):** Works for Copilot CLI. History, rules, plugin,
 > and marketplace paths match current docs; only legacy flat files were
-> available for a local check. VS Code Copilot Chat history is not read,
-> although the instruction files Vardoger writes also reach VS Code's Copilot
-> harness. A `vscode` platform for VS Code history is planned in Phase 8
-> (0.5.0). Native overlap is the highest of any host (Copilot Memory,
+> available for a local check. Released versions do not read VS Code Copilot
+> Chat history, although the instruction files Vardoger writes also reach VS
+> Code's Copilot harness. A `vscode` platform for Local-harness and exported
+> VS Code history is on `main` for 0.5.0 (Phase 8). Native overlap is the highest of any host (Copilot Memory,
 > `/chronicle improve`, Dreaming).
 
 #### Conversation History Storage [x]
@@ -836,33 +836,60 @@ status live in [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
 
 **0.5.0 — new hosts (all hosts on the maintainer's survey page):**
 
-- [ ] Platform-qualified fence markers for shared `AGENTS.md` files, so
-  several targets can coexist in one file.
-- [ ] Pi.
-- [ ] GitHub Copilot in VS Code (`vscode` platform): read `chatSessions`
-  JSON/JSONL and "Export Chat" imports; reuse the Copilot writer.
-- [ ] OpenCode (V2) through the official CLI/API only, never its private
-  SQLite store, with key/fingerprint checkpoints (also enables incremental
-  OpenClaw Gateway reads).
+- [x] Platform-qualified fence markers for shared `AGENTS.md` files, so
+  several targets can coexist in one file (`writers/_fenced.py`
+  `FencedSection`; existing targets keep the generic block).
+- [x] Pi: v3 session reader with fork dedupe, `vardoger:pi` section in the
+  context file pi loads, skill + `/vardoger` prompt template, package
+  skeleton in `plugins/pi/`.
+- [x] GitHub Copilot in VS Code (`vscode` platform): read `chatSessions`
+  JSON/JSONL and "Export Chat" imports; reuse the Copilot writer. Default
+  Copilot-harness sessions stay with `--platform copilot`.
+- [x] OpenCode (V2) through the official CLI only (opt-in
+  `VARDOGER_OPENCODE_HISTORY=1`), never its private SQLite store, with
+  key/fingerprint checkpoints. OpenClaw Gateway can adopt the keyed
+  checkpoints later by setting fingerprints.
 - [ ] Google Antigravity.
 - [ ] JetBrains Junie / Air.
 - [ ] Warp (rules and skill first).
 - [ ] `grok` terminal app (Grok Build).
+- [ ] Release 0.5.0, then republish the MCP Registry entry and bump the
+  Copilot PR #56, McpMux, and pi package distributions.
+
+**Status at the end of the 2026-12-21 session.** 0.4.1 is released (PyPI,
+GitHub release, Official MCP Registry). The fence helper, pi, VS Code
+Copilot, and OpenCode are merged on `main` (566 tests, 93% coverage) but
+unreleased; README platform lists are intentionally left for the 0.5.0
+release PR. Antigravity, Junie/Air, Warp, and `grok` have no local sample
+history: the next step is rules, skill, and setup support from their
+documentation, adding history readers once a short sample session exists
+on the maintainer's machine (Junie in Air is the easiest to produce).
+Open follow-ups: per-run export caching for large OpenCode histories,
+OpenCode forked sessions, a VS Code–only skill folder (the shared
+`~/.copilot/skills` also shows the skill in Copilot CLI), `opencode` and
+`pi` in `plugins/docker-mcp/server.yaml`, the mcpmux `auth.instructions`
+wording, `plugins/opencode/` README, `scripts/smoke-test-release.sh`, and
+README/`plugins/_shared/README.md` host lists.
 
 **Distribution:**
 
-- [x] Rebase Copilot default-marketplace PR #56 (done 2026-12-21; bump it
-  to 0.4.1 after release).
-- [ ] Open a McpMux update PR.
+- [x] Rebase Copilot default-marketplace PR #56 and bump it to 0.4.1
+  (head `bf1bd897`, 2026-12-21).
+- [x] Publish 0.4.1 to the Official MCP Registry (`isLatest=true`).
+- [x] Re-pin Docker PR #2949 to 0.4.1 (upstream `docker/mcp-registry` is now
+  archived, so it cannot merge).
+- [x] Open a McpMux update PR
+  ([mcpmux/mcp-servers#461](https://github.com/mcpmux/mcp-servers/pull/461)).
 - [ ] Re-pin the Claude community catalog entry after 0.4.1.
 - [ ] Submit to the Codex official directory via Skills-only
   (`requires_local_executor: true`). The manifest is ready in 0.4.1
   (`extensions.com.openai` plus the flag, validated by the submission
   builder); the portal submission is still pending.
 - [ ] Follow up with Grok Build support on the missing Marketplace listing.
-- [ ] Add repository topics and a first-party skills.sh listing.
+- [x] Add repository topics (14, 2026-12-21).
+- [ ] Add a first-party skills.sh listing.
 - [ ] Publish a pi package.
-- [ ] Close superseded Cline issue #1394.
+- [x] Close superseded Cline issue #1394 (2026-12-21).
 
 **Success criteria:** Every supported host reads current history correctly
 with no host-injected or self-generated text in analysis input, open

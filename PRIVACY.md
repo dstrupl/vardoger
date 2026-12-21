@@ -33,12 +33,15 @@ exception described below:
 | GitHub Copilot CLI | `~/.copilot/session-state/*/events.jsonl` and legacy `*.jsonl`  |
 | Devin Local     | Explicit ATIF exports under `~/.vardoger/imports/devin/*.json`    |
 | Legacy Windsurf | `~/.codeium/windsurf/**/*.jsonl` (deprecated; Cascade was removed on 2026-09-08 and no new data is written there) |
+| Pi (unreleased, 0.5.0) | `~/.pi/agent/sessions/**/*.jsonl` (`PI_CODING_AGENT_DIR`, `PI_CODING_AGENT_SESSION_DIR`, or an absolute `sessionDir` in `<agent dir>/settings.json` relocate it) |
+| GitHub Copilot in VS Code (unreleased, 0.5.0) | Local-harness chat sessions in VS Code's `User/workspaceStorage/*/chatSessions/*.json[l]` and `User/globalStorage/emptyWindowChatSessions/` (stable and Insiders; `workspace.json` only for the folder path), plus "Export Chat" files you place in `~/.vardoger/imports/vscode/`; `VARDOGER_VSCODE_USER_DIRS` replaces the default roots |
+| OpenCode V2 (unreleased, 0.5.0) | Opt-in only (`VARDOGER_OPENCODE_HISTORY=1`): session list and exports through the official `opencode` CLI (`opencode api session.list`, `opencode session export`). OpenCode's SQLite database, which also holds credentials, is never opened. |
 | Cline           | Cline 4.x `~/.cline/data/sessions/<id>/<id>.messages.json` plus the sibling `<id>.json` manifest (workspace path only), pre-SDK `~/.cline/data/tasks/*/api_conversation_history.json`, and legacy VS Code `globalStorage/.../tasks/*/api_conversation_history.json`; `CLINE_DIR`, `CLINE_DATA_DIR`, and `CLINE_SESSION_DATA_DIR` relocate the `~/.cline` paths. The `sessions.db` index is never read. |
 
 The Cline 4.x paths, Codex `archived_sessions/`, and the `CLAUDE_CONFIG_DIR`,
 `CODEX_HOME`, and `CLINE_*` overrides are read since 0.4.1. Vardoger does not
-read VS Code Copilot Chat history; any future reader for that location will be
-added to this table before it ships.
+read VS Code Copilot Chat history in released versions; the VS Code, pi, and
+OpenCode rows above are on `main` for the 0.5.0 release.
 
 These files are produced by the AI assistant itself; the Devin files require
 the user to opt in with Devin CLI's `--export` flag. vardoger only reads them
