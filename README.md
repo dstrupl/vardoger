@@ -1,6 +1,10 @@
 # vardoger
 
-A cross-platform plugin for AI coding assistants (Grok Build (formerly Cursor), Claude Code, OpenAI Codex, OpenClaw, GitHub Copilot CLI, Devin Local, legacy Windsurf, and Cline) that reads supported local conversation-history formats, extracts behavioral patterns, and generates personalized system prompt additions — making the assistant progressively better suited to how you work. Current format limitations are called out per platform below rather than silently reading undocumented stores. The CLI keeps the `cursor` platform slug for Grok Build, and since 0.4.1 the legacy `windsurf` slug (Cascade was removed) routes to Devin Local.
+Vardoger reads local conversation history from AI coding assistants and turns
+your recurring preferences and workflows into instructions the assistant can
+load. Version 0.5.0 adds Pi, GitHub Copilot in VS Code, and OpenCode V2.
+The [platform table](#supported-platforms) lists the available history sources
+and where each integration writes its instructions.
 
 History discovery, parsing, checkpoints, and generated rules stay on your
 machine. Analysis is performed by the host assistant you invoke, so selected
@@ -33,7 +37,7 @@ Recommended for installing vardoger as an isolated CLI tool. Full instructions a
 
 ```bash
 pipx install vardoger
-vardoger setup cursor        # Grok Build; or claude-code, codex, openclaw, copilot, devin, windsurf, cline
+vardoger setup cursor        # Grok Build. See Supported Platforms for other targets.
 ```
 
 Then tell your assistant: **"Personalize my assistant."**
@@ -50,8 +54,8 @@ Then tell your assistant: **"Personalize my assistant."**
 > Apache-2.0 project. Current OpenClaw history has a live-accepted, opt-in
 > full-read Gateway CLI path through the direct install.
 
-> **Previous pre-releases.** `pipx install vardoger` now resolves to the stable
-> `0.4.0` release. The beta install paths below stay here for anyone still pinning
+> **Previous pre-releases.** `pipx install vardoger` installs the latest stable
+> release. The beta install paths below stay here for anyone still pinning
 > an earlier release; new installs should not need them.
 >
 > ```bash
@@ -67,7 +71,7 @@ Then tell your assistant: **"Personalize my assistant."**
 
 | Command | Purpose |
 |---|---|
-| `vardoger setup <platform>` | Register vardoger with a platform (`cursor`, `claude-code`, `codex`, `openclaw`, `copilot`, `devin`, `windsurf`, `cline`). |
+| `vardoger setup <platform>` | Set up Vardoger for a [supported platform](#supported-platforms). |
 | `vardoger status [--platform X] [--json]` | Report whether each personalization is fresh or stale. |
 | `vardoger prepare --platform X [--batch N] [--synthesize]` | Produce the batched prompts used by the AI-driven skill pipeline. |
 | `vardoger write --platform X` | Read synthesized personalization from stdin and write it to the platform's rules file (supports YAML-frontmatter confidence metadata). |
@@ -136,34 +140,28 @@ until reviewed. Writes preserve everything outside
 
 ## Supported Platforms
 
-> **Compatibility status.** A host-compatibility audit on 2026-12-21 found
-> history-parsing issues in the released `0.4.0` for Claude Code, Codex,
-> Grok Build, and Cline 4.x. They are fixed in the upcoming `0.4.1` patch
-> release, which also routes the legacy `windsurf` target to Devin Local and
-> recovers truncated OpenClaw Gateway rows. The table below describes 0.4.1;
-> per-host evidence and remaining gaps live in
-> [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
+The table describes 0.5.0. See
+[`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for per-host verification
+and remaining gaps.
 
-| Platform | History Source | Prompt Delivery | Integration | Status (0.4.1) |
+| Platform | History Source | Prompt Delivery | Integration | Status |
 |---|---|---|---|---|
 | **Grok Build (formerly Cursor)** — `cursor` | Agent transcript JSONL (subagent transcripts skipped) | `.cursor/rules/vardoger.mdc` | [Marketplace plugin + MCP](plugins/cursor/README.md) | Works; subagent transcripts are no longer counted as user conversations (fixed in 0.4.1) |
 | **Claude Code** | Session JSONL under `~/.claude/projects/` (or `$CLAUDE_CONFIG_DIR`) | `.claude/rules/vardoger.md` | [Community/custom plugin](plugins/claude-code/README.md) | Works; assistant messages are parsed again and host-injected turns are filtered (fixed in 0.4.1) |
 | **OpenAI Codex** | Session rollout JSONL under `~/.codex/sessions/` and `archived_sessions/` (or `$CODEX_HOME`) | `~/.codex/AGENTS.md` | [Repository marketplace plugin](plugins/codex/README.md) | Works; host-injected text is no longer counted as user input (fixed in 0.4.1) |
 | **OpenClaw** | Legacy JSONL or opt-in full read through official Gateway CLI (truncated rows recovered via `chat.message.get`); private SQLite is never queried | `~/.openclaw/skills/vardoger-personalization/SKILL.md` | [Analyzer + Gateway compatibility status](plugins/openclaw/README.md) | Works |
-| **GitHub Copilot CLI** | `~/.copilot/session-state/<session-id>/events.jsonl` plus legacy flat JSONL | `~/.copilot/copilot-instructions.md` (global) or `<project>/.github/copilot-instructions.md` (project) — managed inside a `<!-- vardoger:start -->` fenced section | [Custom plugin + published skill](plugins/copilot/README.md) | Works for Copilot CLI only; VS Code Copilot Chat history is not read, although the rules also reach VS Code's Copilot harness |
+| **GitHub Copilot CLI** — `copilot` | `~/.copilot/session-state/<session-id>/events.jsonl` plus legacy flat JSONL | `~/.copilot/copilot-instructions.md` (global) or `<project>/.github/copilot-instructions.md` (project) | [Custom plugin + published skill](plugins/copilot/README.md) | Reads Copilot CLI and VS Code's default Copilot harness |
+| **GitHub Copilot in VS Code** — `vscode` | Local-harness sessions and explicit Chat exports | Shares Copilot CLI's instructions block | [Setup and source selection](plugins/copilot/README.md#github-copilot-in-vs-code) | An export and its local original can both be counted |
+| **Pi** — `pi` | Pi v3 session JSONL | Pi's active context file, usually `AGENTS.md` | [Skill, prompt template, and MCP setup](plugins/pi/README.md) | Local setup and package install verified |
+| **OpenCode V2** — `opencode` | Opt-in session listing and exports through the official CLI | Global or project `AGENTS.md` | [Skill, command, and MCP setup](plugins/opencode/README.md) | Reads top-level, non-archived sessions |
 | **Devin Local** | User-enabled Devin CLI `--export` ATIF JSON under `~/.vardoger/imports/devin/` | `~/.config/devin/AGENTS.md` (global, fenced section) or `<project>/.devin/rules/vardoger.md` | [ATIF + skill + rules integration](plugins/devin/README.md) | Works; only opt-in CLI `--export` sessions are read |
 | **Legacy Windsurf / Cascade** — `windsurf` | Leftover `~/.codeium/windsurf/**/*.jsonl` only (deprecated) | `~/.config/devin/AGENTS.md` (global, the Devin fenced section) or `<project>/.windsurf/rules/vardoger.md` (project, dedicated file with `trigger: always_on`) | [Legacy slug routed to Devin](plugins/windsurf/README.md) | **Obsolete host:** Cascade was removed on 2026-09-08; since 0.4.1 `setup windsurf` runs the Devin setup — use `devin` |
 | **Cline** | Cline 4.x `~/.cline/data/sessions/<id>/<id>.messages.json`, pre-SDK `~/.cline/data/tasks/*/api_conversation_history.json`, and legacy VS Code `globalStorage/.../tasks/*/api_conversation_history.json` | `~/Documents/Cline/Rules/vardoger.md` (global) or `<project>/.cline/rules/vardoger.md` (existing `.clinerules` layouts are kept) | [CLI + MCP + skill](plugins/cline/README.md) | Works; Cline 4.x history is read (fixed in 0.4.1) |
 
 ### Planned hosts
 
-Not supported yet; tracked in
-[PRD Phase 8](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--) for
-`0.5.0`:
+Deferred hosts are tracked in [PRD Phase 8](./PRD.md#phase-8--host-coverage-refresh-2026-12-audit--).
 
-- Pi
-- OpenCode (V2)
-- GitHub Copilot in VS Code
 - Google Antigravity
 - JetBrains Junie / Air
 - Warp
@@ -246,12 +244,8 @@ The `publish.yml` workflow builds the package and uploads it to PyPI via [truste
 
 ## Status
 
-Public beta. Version `0.4.0` is published on PyPI and tagged on GitHub. This
-source tree is preparing the `0.4.1` patch release: security dependency bumps
-(certifi 2026.11.20, PyJWT 2.15.1) and the fixes found by the 2026-12-21
-host-compatibility audit (Claude Code, Codex, Grok Build, and Cline 4.x
-history; Windsurf → Devin routing; OpenClaw truncated-row recovery). New hosts
-are planned for `0.5.0`.
+Public beta. See [GitHub releases](https://github.com/dstrupl/vardoger/releases)
+for published versions and [the changelog](./CHANGELOG.md) for release notes.
 See [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for whether each
 integration still works against the current host product.
 See [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md) for live listings and

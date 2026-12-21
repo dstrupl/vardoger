@@ -8,8 +8,7 @@ against the current host product**. Publication and listing state lives in
 Last audited: **2026-12-21** against Vardoger **0.4.0**; statuses include the
 fixes released the same day in **0.4.1** (Claude Code, Codex, Grok Build, and
 Cline 4.x history; Windsurf → Devin routing; OpenClaw truncated-row
-recovery). Pi, GitHub Copilot in VS Code, and OpenCode V2 are on `main` for
-the unreleased **0.5.0**.
+recovery). Version **0.5.0** adds Pi, GitHub Copilot in VS Code, and OpenCode V2.
 
 Status vocabulary:
 
@@ -37,7 +36,7 @@ documentation or upstream source on `main`.
 | Legacy Windsurf / Cascade | **Obsolete** — Cascade removed 2026-09-08 (reader kept, deprecated) | Global routed to Devin `AGENTS.md` since 0.4.1; project rules still read by Devin | `setup windsurf` runs Devin setup since 0.4.1 | **Routed to Devin (0.4.1)** |
 | OpenClaw | Valid (legacy JSONL + opt-in Gateway CLI; truncated rows recovered since 0.4.1) | Valid (project scope = agent workspace) | Valid; ClawHub frozen | Works |
 
-Hosts added on `main` for **0.5.0** (unreleased; verified 2026-12-21 on the
+Hosts added in **0.5.0** (verified 2026-12-21 on the
 maintainer's machine with counts only):
 
 | Host | History read | Rules write | Skill / plugin / MCP | Local evidence |

@@ -590,7 +590,7 @@ history, surface details, and "last checked" context.
 
 | Marketplace | Plugin root | Status | Submitted | Live on | Link |
 | --- | --- | --- | --- | --- | --- |
-| [**PyPI**](#pypi) | (repo root) | Live (0.4.1) | 2026-04-20 | 2026-12-21 (current release) | [pypi.org/project/vardoger](https://pypi.org/project/vardoger/) |
+| [**PyPI**](#pypi) | (repo root) | Live | 2026-04-20 | See PyPI release history | [pypi.org/project/vardoger](https://pypi.org/project/vardoger/) |
 | [**Grok Build (formerly Cursor) Plugin Registry**](#cursor-plugin-registry) | `plugins/cursor/` | Submitted — recovery unanswered ~3 months; support follow-up due | 2026-04-20 (orig); 2026-05-16; 2026-09-27 (current recovery) | Formerly live by 2026-07-09; missing since 2026-09-27 | [public route](https://cursor.com/marketplace/vardoger) |
 | [**Claude Code — community catalog**](#claude-code--community-catalog) | `plugins/claude-code/` | Live — stale pin (0.3.2); owner re-pin to 0.4.1 due | 2026-04-20 (orig); 2026-05-16 (re-submit) | Re-add verified 2026-07-09 | [catalog](https://github.com/anthropics/claude-plugins-community/blob/main/.claude-plugin/marketplace.json) |
 | [**Claude Code — curated directory**](#claude-code--curated-directory) | `plugins/claude-code/` | Not started (watch-only) | — | — | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) |
@@ -622,8 +622,9 @@ history, surface details, and "last checked" context.
 - **Surface:** `pipx install vardoger`
 - **Plugin root:** repo root
 
-Current version `0.4.1` (published 2026-12-21 by trusted publishing run
-`50773489013`). Releases:
+See [PyPI release history](https://pypi.org/project/vardoger/#history) for
+published package versions. The 0.5.0 release adds Pi, GitHub Copilot in VS Code,
+and OpenCode V2. Release notes:
 [v0.1.0](https://github.com/dstrupl/vardoger/releases/tag/v0.1.0) ·
 [v0.2.0](https://github.com/dstrupl/vardoger/releases/tag/v0.2.0) ·
 [v0.2.1](https://github.com/dstrupl/vardoger/releases/tag/v0.2.1) ·
@@ -632,7 +633,8 @@ Current version `0.4.1` (published 2026-12-21 by trusted publishing run
 [v0.3.1](https://github.com/dstrupl/vardoger/releases/tag/v0.3.1) ·
 [v0.3.2](https://github.com/dstrupl/vardoger/releases/tag/v0.3.2) ·
 [v0.4.0](https://github.com/dstrupl/vardoger/releases/tag/v0.4.0) ·
-[v0.4.1](https://github.com/dstrupl/vardoger/releases/tag/v0.4.1).
+[v0.4.1](https://github.com/dstrupl/vardoger/releases/tag/v0.4.1) ·
+[v0.5.0](https://github.com/dstrupl/vardoger/releases/tag/v0.5.0).
 Listing at [pypi.org/project/vardoger](https://pypi.org/project/vardoger/).
 
 <a id="cursor-plugin-registry"></a>

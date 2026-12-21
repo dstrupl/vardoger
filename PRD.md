@@ -1,8 +1,8 @@
 # vardoger — Product Requirements Document
 
-> **Version:** 0.4.1
+> **Version:** 0.5.0
 > **Last updated:** 2026-12-21
-> **Status:** Public beta (Phases 1–3 and 5 shipped; marketplace and host refresh in progress; Phase 8: 0.4.1 released 2026-12-21; 0.5.0 new hosts in progress — pi, VS Code Copilot, and OpenCode on `main` — see [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md))
+> **Status:** Public beta. Version 0.5.0 adds Pi, GitHub Copilot in VS Code, and OpenCode V2. See [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for verification and remaining gaps.
 >
 > **Implementation status legend:**
 > - [x] Implemented
@@ -381,7 +381,7 @@ Install via `pipx install vardoger && vardoger setup openclaw`. ClawHub publishi
 > available for a local check. Released versions do not read VS Code Copilot
 > Chat history, although the instruction files Vardoger writes also reach VS
 > Code's Copilot harness. A `vscode` platform for Local-harness and exported
-> VS Code history is on `main` for 0.5.0 (Phase 8). Native overlap is the highest of any host (Copilot Memory,
+> Version 0.5.0 adds VS Code history (Phase 8). Native overlap is the highest of any host (Copilot Memory,
 > `/chronicle improve`, Dreaming).
 
 #### Conversation History Storage [x]
@@ -834,7 +834,7 @@ status live in [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
   `chat.message.get`; partial text is kept with a counts-only warning when
   recovery fails.
 
-**0.5.0 — new hosts (all hosts on the maintainer's survey page):**
+**0.5.0 — Pi, GitHub Copilot in VS Code, and OpenCode V2**
 
 - [x] Platform-qualified fence markers for shared `AGENTS.md` files, so
   several targets can coexist in one file (`writers/_fenced.py`
@@ -849,19 +849,15 @@ status live in [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
   `VARDOGER_OPENCODE_HISTORY=1`), never its private SQLite store, with
   key/fingerprint checkpoints. OpenClaw Gateway can adopt the keyed
   checkpoints later by setting fingerprints.
+**Deferred until available for local verification**
+
 - [ ] Google Antigravity.
 - [ ] JetBrains Junie / Air.
 - [ ] Warp (rules and skill first).
 - [ ] `grok` terminal app (Grok Build).
-- [ ] Release 0.5.0, then republish the MCP Registry entry and bump the
-  Copilot PR #56, McpMux, and pi package distributions.
 
-**Earlier 2026-12-21 handoff.** 0.4.1 is released (PyPI,
-GitHub release, Official MCP Registry). The fence helper, pi, VS Code
-Copilot, and OpenCode are merged on `main` (566 tests, 93% coverage) but
-unreleased. The README platform lists will be updated in the 0.5.0 release
-PR. Antigravity, Junie/Air, Warp, and the `grok` terminal app are deferred
-until an install is available for local verification.
+**0.5.0 release** · [GitHub](https://github.com/dstrupl/vardoger/releases/tag/v0.5.0) ·
+[PyPI](https://pypi.org/project/vardoger/0.5.0/)
 
 **Local verification follow-up (2026-12-21):**
 
@@ -886,12 +882,13 @@ until an install is available for local verification.
 
 Open follow-ups include repeated exports across separate OpenCode CLI
 invocations, deduplication of copied turns in OpenCode forks, and
-deduplication of VS Code Local sessions against their exports. Distribution
-follow-ups cover the Docker MCP host list, McpMux auth instructions, the
-OpenCode plugin README, and the main and shared plugin host lists.
+deduplication of VS Code Local sessions against their exports.
 
 **Distribution:**
 
+- [ ] Publish the 0.5.0 metadata to the Official MCP Registry.
+- [ ] Refresh Copilot default-marketplace PR #56 and McpMux for 0.5.0.
+- [ ] Update the Docker MCP host list and McpMux auth instructions.
 - [x] Rebase Copilot default-marketplace PR #56 and bump it to 0.4.1
   (head `ad255dc6`, 2026-12-21).
 - [x] Publish 0.4.1 to the Official MCP Registry (`isLatest=true`).
@@ -1055,7 +1052,7 @@ Cline ($CLINE_DIR, $CLINE_DATA_DIR, $CLINE_SESSION_DATA_DIR honored since 0.4.1)
   Skill:    ~/.cline/skills/vardoger-analyze/SKILL.md (since 0.4.1)
   Plugin:   Cline MCP Marketplace — install guide at plugins/cline/llms-install.md
 
-Implemented for 0.5.0 (unreleased):
+Included in 0.5.0:
   Pi:                 ~/.pi/agent/sessions/**/*.jsonl; ~/.pi/agent/AGENTS.md
   Copilot in VS Code: workspaceStorage/*/chatSessions/*.json[l] or Export Chat
                       JSON; same instruction files as the Copilot CLI writer
