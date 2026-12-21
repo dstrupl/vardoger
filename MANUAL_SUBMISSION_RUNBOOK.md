@@ -13,27 +13,22 @@ whether each integration still works on the current host lives in
 
 ## Owner action list
 
+As of 2026-12-21, after 0.4.1 was released and the follow-ups below were done:
+
 1. **Grok Build (formerly Cursor):** follow up with support on the 2026-09-27
    recovery application. Do not submit a duplicate.
-2. **Claude Code community catalog:** after 0.4.1 ships, update the
-   submission so the catalog pin moves past 0.3.2.
-3. **Codex official directory:** the manifest and builder are ready
-   (`requires_local_executor` added for 0.4.1); after 0.4.1 is released,
-   rebuild the archive and retry through **Skills only**.
-4. **Cline:** close legacy issue `cline/mcp-marketplace#1394` as superseded by
-   `cline/marketplace#143`.
-5. **Docker MCP Registry:** wait; no action.
-6. **0.4.1 release:** approve the patch release.
-7. **Copilot PR #56:** after 0.4.1 is released, approve a follow-up commit
-   that bumps the Vardoger entry from 0.4.0 to 0.4.1.
-8. **Optional discovery:** add GitHub repository topics and a first-party
-   skills.sh listing.
+2. **Claude Code community catalog:** update the submission so the catalog pin
+   moves from 0.3.2 to 0.4.1.
+3. **Codex official directory:** rebuild the archive from the 0.4.1 release
+   and submit through **Skills only**.
+4. **Optional discovery:** a first-party skills.sh listing.
 
-No owner action is needed for PyPI, the Official MCP Registry (until 0.4.1 is
-published), the Claude custom marketplace, the Codex and Copilot custom
-marketplaces, or the `awesome-copilot` skill. Copilot PR #56 was rebased on
-2026-12-21 and waits only on required review until the 0.4.1 bump in step 7. ClawHub stays frozen and
-Devin live acceptance stays account-gated.
+Done on 2026-12-21 and no longer owner actions: the 0.4.1 release (PyPI and
+GitHub release), the Official MCP Registry 0.4.1 publish, the Copilot PR #56
+bump to 0.4.1, the Docker PR #2949 re-pin, the McpMux update PR #461,
+repository topics, and closing Cline issue #1394. Docker PR #2949 cannot
+merge while `docker/mcp-registry` is archived. ClawHub stays frozen and Devin
+live acceptance stays account-gated.
 
 ## Common preflight
 
@@ -127,54 +122,30 @@ Owner steps once the rebuilt archive exists:
 7. After approval, explicitly publish the approved version; approval alone
    does not make it visible in the directory.
 
-## 4. Close legacy Cline issue #1394
+## 4. Optional discovery
 
-[`cline/mcp-marketplace#1394`](https://github.com/cline/mcp-marketplace/issues/1394)
-has had no comments since 2026-04-20, and upstream is bulk-closing legacy
-submissions as “[Retired]”. With owner approval, close it with a one-line note
-that the submission moved to
-[`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143).
-
-Leave #143 open but invest no further effort: upstream has not merged
-anything since 2026-09-18 and Cline was acquired by Replit on 2026-12-16. Its
-2026-09-27 evidence (validation of all 204 entries, Cline CLI 3.0.65 install,
-and MCP handshake with all nine tools) is recorded in
-[`plugins/cline/submission/README.md`](plugins/cline/submission/README.md).
-
-## 5. Docker MCP Registry: wait
-
-[`docker/mcp-registry#2949`](https://github.com/docker/mcp-registry/pull/2949)
-is open, mergeable, and review-required, refreshed on 2026-09-27 to the peeled
-0.4.0 commit `f189c2a`. Upstream rarely merges new servers. Do not repost or
-ping. 0.4.1 does change container behavior (Cline 4.x sessions under
-`~/.cline/data/` become readable through the `$HOME` mount), so after release
-consider refreshing `source.commit` and the Cline note in
-`plugins/docker-mcp/server.yaml`; otherwise refresh only if a reviewer
-responds.
-
-## 6. Approve the 0.4.1 release
-
-0.4.1 bumps certifi and PyJWT for 15 open Dependabot alerts (two critical)
-and carries the host fixes listed in `HOST_COMPATIBILITY.md`. The owner
-approves the merge, tag, GitHub release, and trusted PyPI publication. (Stale Dependabot
-PR #36 was already closed on 2026-12-21.) After publication, bump and
-republish `plugins/mcp-registry/server.json`, then do step 2.
-
-## 7. Optional discovery
-
-- **GitHub topics:** add a few repository topics (for example `mcp`,
-  `claude-code`, `codex`, `copilot`, `ai-assistant`) from the repository
-  settings.
 - **skills.sh:** verify `npx skills add dstrupl/vardoger` installs the shared
   skill, then pursue a first-party `dstrupl/vardoger` listing. skills.sh
   currently lists only the `awesome-copilot` copy and two third-party forks.
 
 ## Closed or superseded steps
 
+- **0.4.1 release:** delivered 2026-12-21 (PR #45, tag `v0.4.1` peeling to
+  `f4d46e1`, PyPI publish run `50773489013`); MCP Registry 0.4.1 published the
+  same day.
+- **Cline issue #1394:** closed 2026-12-21 as superseded by
+  `cline/marketplace#143`, which stays open without further investment.
+- **Docker MCP Registry PR #2949:** re-pinned to 0.4.1 on 2026-12-21 (head
+  `19e6d232`, upstream validate and build pass), but the upstream repository
+  is archived, so the PR cannot merge and its description cannot be edited.
+- **McpMux:** update PR [#461](https://github.com/mcpmux/mcp-servers/pull/461)
+  opened 2026-12-21; wait for review.
+- **GitHub topics:** 14 topics added 2026-12-21.
+
 - **Copilot default marketplace PR #56:** draft, refresh, and mark-ready steps
-  are complete. Rebased 2026-12-21 onto upstream `b0216dbc`; head `003631e1`;
-  awaiting review. Respond only to reviewer feedback, apart from the 0.4.1
-  version bump in owner action 7.
+  are complete. Rebased 2026-12-21 onto upstream `b0216dbc` and bumped to
+  0.4.1 (head `bf1bd897`); awaiting review. Respond only to reviewer feedback
+  until the 0.5.0 bump.
 - **ClawHub:** frozen on 2026-09-27. The owner declined mandatory MIT-0 terms
   and retained Apache-2.0. The listing shows 0.3.2 with a clean scan; do not
   publish 0.4.x. Direct OpenClaw installation remains supported.
