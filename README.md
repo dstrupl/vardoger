@@ -1,6 +1,6 @@
 # vardoger
 
-A cross-platform plugin for AI coding assistants (Grok Build (formerly Cursor), Claude Code, OpenAI Codex, OpenClaw, GitHub Copilot CLI, Devin Local, legacy Windsurf, and Cline) that reads supported local conversation-history formats, extracts behavioral patterns, and generates personalized system prompt additions — making the assistant progressively better suited to how you work. Current format limitations are called out per platform below rather than silently reading undocumented stores. The CLI keeps the `cursor` platform slug for Grok Build, and legacy Windsurf (Cascade) users are migrating to Devin.
+A cross-platform plugin for AI coding assistants (Grok Build (formerly Cursor), Claude Code, OpenAI Codex, OpenClaw, GitHub Copilot CLI, Devin Local, legacy Windsurf, and Cline) that reads supported local conversation-history formats, extracts behavioral patterns, and generates personalized system prompt additions — making the assistant progressively better suited to how you work. Current format limitations are called out per platform below rather than silently reading undocumented stores. The CLI keeps the `cursor` platform slug for Grok Build, and since 0.4.1 the legacy `windsurf` slug (Cascade was removed) routes to Devin Local.
 
 History discovery, parsing, checkpoints, and generated rules stay on your
 machine. Analysis is performed by the host assistant you invoke, so selected
@@ -137,20 +137,23 @@ until reviewed. Writes preserve everything outside
 ## Supported Platforms
 
 > **Compatibility status.** A host-compatibility audit on 2026-12-21 found
-> known issues in the released `0.4.0` for several hosts; fixes are planned
-> for `0.4.1`. Per-host evidence, status, and planned fixes live in
+> history-parsing issues in the released `0.4.0` for Claude Code, Codex,
+> Grok Build, and Cline 4.x. They are fixed in the upcoming `0.4.1` patch
+> release, which also routes the legacy `windsurf` target to Devin Local and
+> recovers truncated OpenClaw Gateway rows. The table below describes 0.4.1;
+> per-host evidence and remaining gaps live in
 > [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md).
 
-| Platform | History Source | Prompt Delivery | Integration | Status (0.4.0) |
+| Platform | History Source | Prompt Delivery | Integration | Status (0.4.1) |
 |---|---|---|---|---|
-| **Grok Build (formerly Cursor)** — `cursor` | Agent transcript JSONL | `.cursor/rules/vardoger.mdc` | [Marketplace plugin + MCP](plugins/cursor/README.md) | Works; subagent transcripts are counted as user conversations (fix planned for 0.4.1) |
-| **Claude Code** | Session JSONL | `.claude/rules/vardoger.md` | [Community/custom plugin](plugins/claude-code/README.md) | **Known issue:** assistant messages are dropped (fix planned for 0.4.1) |
-| **OpenAI Codex** | Session rollout JSONL | `~/.codex/AGENTS.md` | [Repository marketplace plugin](plugins/codex/README.md) | Works; host-injected text is counted as user input (fix planned for 0.4.1) |
-| **OpenClaw** | Legacy JSONL or opt-in full read through official Gateway CLI; private SQLite is never queried | `~/.openclaw/skills/vardoger-personalization/SKILL.md` | [Analyzer + Gateway compatibility status](plugins/openclaw/README.md) | Works |
+| **Grok Build (formerly Cursor)** — `cursor` | Agent transcript JSONL (subagent transcripts skipped) | `.cursor/rules/vardoger.mdc` | [Marketplace plugin + MCP](plugins/cursor/README.md) | Works; subagent transcripts are no longer counted as user conversations (fixed in 0.4.1) |
+| **Claude Code** | Session JSONL under `~/.claude/projects/` (or `$CLAUDE_CONFIG_DIR`) | `.claude/rules/vardoger.md` | [Community/custom plugin](plugins/claude-code/README.md) | Works; assistant messages are parsed again and host-injected turns are filtered (fixed in 0.4.1) |
+| **OpenAI Codex** | Session rollout JSONL under `~/.codex/sessions/` and `archived_sessions/` (or `$CODEX_HOME`) | `~/.codex/AGENTS.md` | [Repository marketplace plugin](plugins/codex/README.md) | Works; host-injected text is no longer counted as user input (fixed in 0.4.1) |
+| **OpenClaw** | Legacy JSONL or opt-in full read through official Gateway CLI (truncated rows recovered via `chat.message.get`); private SQLite is never queried | `~/.openclaw/skills/vardoger-personalization/SKILL.md` | [Analyzer + Gateway compatibility status](plugins/openclaw/README.md) | Works |
 | **GitHub Copilot CLI** | `~/.copilot/session-state/<session-id>/events.jsonl` plus legacy flat JSONL | `~/.copilot/copilot-instructions.md` (global) or `<project>/.github/copilot-instructions.md` (project) — managed inside a `<!-- vardoger:start -->` fenced section | [Custom plugin + published skill](plugins/copilot/README.md) | Works for Copilot CLI only; VS Code Copilot Chat history is not read, although the rules also reach VS Code's Copilot harness |
 | **Devin Local** | User-enabled Devin CLI `--export` ATIF JSON under `~/.vardoger/imports/devin/` | `~/.config/devin/AGENTS.md` (global, fenced section) or `<project>/.devin/rules/vardoger.md` | [ATIF + skill + rules integration](plugins/devin/README.md) | Works; only opt-in CLI `--export` sessions are read |
-| **Legacy Windsurf / Cascade** | `~/.codeium/windsurf/**/*.jsonl` | `~/.codeium/windsurf/memories/global_rules.md` (global, fenced section) or `<project>/.windsurf/rules/vardoger.md` (project, dedicated file) | [Legacy Cascade skill + CLI + MCP](plugins/windsurf/README.md) | **Obsolete host:** Cascade was removed on 2026-09-08; migrating to Devin |
-| **Cline** | VS Code `globalStorage/.../tasks/*/api_conversation_history.json` | `~/Documents/Cline/Rules/vardoger.md` (global) or the existing `.clinerules` project layouts | [CLI + MCP](plugins/cline/README.md) | **Known issue:** history from Cline 4.x is not read (fix planned for 0.4.1) |
+| **Legacy Windsurf / Cascade** — `windsurf` | Leftover `~/.codeium/windsurf/**/*.jsonl` only (deprecated) | `~/.config/devin/AGENTS.md` (global, the Devin fenced section) or `<project>/.windsurf/rules/vardoger.md` (project, dedicated file with `trigger: always_on`) | [Legacy slug routed to Devin](plugins/windsurf/README.md) | **Obsolete host:** Cascade was removed on 2026-09-08; since 0.4.1 `setup windsurf` runs the Devin setup — use `devin` |
+| **Cline** | Cline 4.x `~/.cline/data/sessions/<id>/<id>.messages.json`, pre-SDK `~/.cline/data/tasks/*/api_conversation_history.json`, and legacy VS Code `globalStorage/.../tasks/*/api_conversation_history.json` | `~/Documents/Cline/Rules/vardoger.md` (global) or `<project>/.cline/rules/vardoger.md` (existing `.clinerules` layouts are kept) | [CLI + MCP + skill](plugins/cline/README.md) | Works; Cline 4.x history is read (fixed in 0.4.1) |
 
 ### Planned hosts
 
@@ -243,10 +246,12 @@ The `publish.yml` workflow builds the package and uploads it to PyPI via [truste
 
 ## Status
 
-Public beta. Version `0.4.0` is published on PyPI and tagged on GitHub; this
-source tree tracks that released version. A `0.4.1` patch is planned with
-security dependency bumps (certifi, PyJWT) and the history fixes found by the
-2026-12-21 host-compatibility audit; new hosts are planned for `0.5.0`.
+Public beta. Version `0.4.0` is published on PyPI and tagged on GitHub. This
+source tree is preparing the `0.4.1` patch release: security dependency bumps
+(certifi 2026.11.20, PyJWT 2.15.1) and the fixes found by the 2026-12-21
+host-compatibility audit (Claude Code, Codex, Grok Build, and Cline 4.x
+history; Windsurf → Devin routing; OpenClaw truncated-row recovery). New hosts
+are planned for `0.5.0`.
 See [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for whether each
 integration still works against the current host product.
 See [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md) for live listings and

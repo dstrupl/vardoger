@@ -27,24 +27,27 @@ exception described below:
 | Platform     | Path read                                                             |
 | ------------ | --------------------------------------------------------------------- |
 | Grok Build (formerly Cursor) | `~/.cursor/projects/<project>/agent-transcripts/*.jsonl` |
-| Claude Code     | `~/.claude/projects/<project>/*.jsonl`                             |
-| Codex           | `~/.codex/sessions/**/*.jsonl`                                     |
+| Claude Code     | `~/.claude/projects/<project>/*.jsonl` (`$CLAUDE_CONFIG_DIR/projects/` when set) |
+| Codex           | `~/.codex/sessions/**/*.jsonl` and `~/.codex/archived_sessions/*.jsonl` (`$CODEX_HOME` replaces `~/.codex` when set) |
 | OpenClaw        | Legacy `~/.openclaw/agents/<agent>/sessions/*.jsonl`; current SQLite is never queried, and opt-in current history is delegated to official CLI read RPCs |
 | GitHub Copilot CLI | `~/.copilot/session-state/*/events.jsonl` and legacy `*.jsonl`  |
 | Devin Local     | Explicit ATIF exports under `~/.vardoger/imports/devin/*.json`    |
-| Legacy Windsurf | `~/.codeium/windsurf/**/*.jsonl` (Cascade was removed on 2026-09-08; no new data is written there) |
-| Cline           | VS Code `globalStorage/.../tasks/*/api_conversation_history.json` (pre-4.x tasks only) |
+| Legacy Windsurf | `~/.codeium/windsurf/**/*.jsonl` (deprecated; Cascade was removed on 2026-09-08 and no new data is written there) |
+| Cline           | Cline 4.x `~/.cline/data/sessions/<id>/<id>.messages.json` plus the sibling `<id>.json` manifest (workspace path only), pre-SDK `~/.cline/data/tasks/*/api_conversation_history.json`, and legacy VS Code `globalStorage/.../tasks/*/api_conversation_history.json`; `CLINE_DIR`, `CLINE_DATA_DIR`, and `CLINE_SESSION_DATA_DIR` relocate the `~/.cline` paths. The `sessions.db` index is never read. |
 
-Vardoger 0.4.0 does not read Cline 4.x session storage under `~/.cline/data/`
-or VS Code Copilot Chat history. Any future reader for those locations will
-be added to this table before it ships.
+The Cline 4.x paths, Codex `archived_sessions/`, and the `CLAUDE_CONFIG_DIR`,
+`CODEX_HOME`, and `CLINE_*` overrides are read since 0.4.1. Vardoger does not
+read VS Code Copilot Chat history; any future reader for that location will be
+added to this table before it ships.
 
 These files are produced by the AI assistant itself; the Devin files require
 the user to opt in with Devin CLI's `--export` flag. vardoger only reads them
 and does not inspect Devin's private session store. OpenClaw current-history
 access separately requires `VARDOGER_OPENCLAW_GATEWAY=1`; vardoger then invokes
-the installed `openclaw` CLI for `sessions.list` and `chat.history` without
-passing a URL, token, or password. vardoger never reaches into the system
+the installed `openclaw` CLI for `sessions.list` and `chat.history` (and,
+since 0.4.1, `chat.message.get` to re-read rows that `chat.history` marks as
+truncated) without passing a URL, token, or password. All three are
+`operator.read` calls. vardoger never reaches into the system
 password store, browser state, SSH keys, or unrelated directories.
 
 ## What vardoger writes
@@ -62,12 +65,15 @@ vardoger writes to two locations on your machine:
    `<project>/.github/copilot-instructions.md`),
    `~/.config/devin/AGENTS.md` (or the project-scoped
    `<project>/.devin/rules/vardoger.md`),
-   `~/.codeium/windsurf/memories/global_rules.md` (or the project-scoped
-   `<project>/.windsurf/rules/vardoger.md`; 0.4.0 still writes the global
-   file, although Devin no longer reads it since Cascade was removed), or
-   `<project>/.clinerules` / `<project>/.clinerules/vardoger.md`. For
-   Copilot, Windsurf's global rules, and Cline's single-file mode vardoger
-   only manages a section delimited by `<!-- vardoger:start -->` and
+   the project-scoped `<project>/.windsurf/rules/vardoger.md` for the
+   legacy `windsurf` target (since 0.4.1 its global scope writes the same
+   Devin block in `~/.config/devin/AGENTS.md` instead of
+   `~/.codeium/windsurf/memories/global_rules.md`, and clearing it also
+   removes any old block from that file), or
+   `~/Documents/Cline/Rules/vardoger.md` / `<project>/.cline/rules/vardoger.md`
+   (or an existing `<project>/.clinerules` / `<project>/.clinerules/vardoger.md`).
+   For Copilot, Devin's global `AGENTS.md`, and Cline's single-file mode
+   vardoger only manages a section delimited by `<!-- vardoger:start -->` and
    `<!-- vardoger:end -->` so it never overwrites hand-authored
    instructions. This is the only on-disk output the host AI assistant
    will read back.

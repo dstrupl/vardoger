@@ -16,7 +16,7 @@ file a duplicate submission. Keep the `vardoger` slug and the `cursor` platform
 name. Host compatibility is tracked in
 [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#grok-build-formerly-cursor).
 Known 0.4.0 issue: subagent transcripts are counted as user conversations
-(fix planned for 0.4.1).
+(fixed in 0.4.1).
 
 ## Source submitted to Cursor
 

@@ -17,19 +17,22 @@ whether each integration still works on the current host lives in
    recovery application. Do not submit a duplicate.
 2. **Claude Code community catalog:** after 0.4.1 ships, update the
    submission so the catalog pin moves past 0.3.2.
-3. **Codex official directory:** retry through **Skills only** once
-   `requires_local_executor` is added and the archive is rebuilt.
+3. **Codex official directory:** the manifest and builder are ready
+   (`requires_local_executor` added for 0.4.1); after 0.4.1 is released,
+   rebuild the archive and retry through **Skills only**.
 4. **Cline:** close legacy issue `cline/mcp-marketplace#1394` as superseded by
    `cline/marketplace#143`.
 5. **Docker MCP Registry:** wait; no action.
 6. **0.4.1 release:** approve the patch release.
-7. **Optional discovery:** add GitHub repository topics and a first-party
+7. **Copilot PR #56:** after 0.4.1 is released, approve a follow-up commit
+   that bumps the Vardoger entry from 0.4.0 to 0.4.1.
+8. **Optional discovery:** add GitHub repository topics and a first-party
    skills.sh listing.
 
 No owner action is needed for PyPI, the Official MCP Registry (until 0.4.1 is
 published), the Claude custom marketplace, the Codex and Copilot custom
-marketplaces, the `awesome-copilot` skill, or Copilot PR #56, which was rebased
-on 2026-12-21 and now waits only on required review. ClawHub stays frozen and
+marketplaces, or the `awesome-copilot` skill. Copilot PR #56 was rebased on
+2026-12-21 and waits only on required review until the 0.4.1 bump in step 7. ClawHub stays frozen and
 Devin live acceptance stays account-gated.
 
 ## Common preflight
@@ -95,15 +98,24 @@ local stdio MCP needs a partner allowlist. OpenAI's
 describe a **Skills only** path, and skills that need local execution must set
 `extensions.com.openai.requires_local_executor: true`.
 
-Repository prerequisite (not owner-only): add that flag to the Codex manifest
-and to `scripts/build-codex-submission.py`, then rebuild and record the new
-archive SHA-256. The previous 0.4.0 archive (`c193c9c4…`) lacks the flag.
+Repository prerequisite (done for 0.4.1): the root `plugin.json` carries the
+OpenAI listing under `extensions.com.openai` with
+`requires_local_executor: true`, the `.codex-plugin/plugin.json` overlay sets
+the same flag, and `scripts/build-codex-submission.py` rejects any drift
+between the two. The previous 0.4.0 archive (`c193c9c4…`) lacks the flag, so
+after 0.4.1 is on PyPI and tagged, rebuild the archive from the release commit
+and record its SHA-256:
+
+```bash
+uv run python scripts/build-codex-submission.py --check
+uv run python scripts/build-codex-submission.py
+```
 
 Owner steps once the rebuilt archive exists:
 
 1. Confirm the organization grants **Apps Management: Write** and exposes the
    verified individual identity (verified on 2026-09-27).
-2. Run `.venv/bin/python scripts/build-codex-submission.py --check` and inspect
+2. Run `uv run python scripts/build-codex-submission.py --check` and inspect
    the archive's file list and SHA-256.
 3. Re-run exactly five positive and three negative tests from
    `plugins/codex/submission/TEST_CASES.md` using the synthetic fixture.
@@ -134,8 +146,11 @@ and MCP handshake with all nine tools) is recorded in
 [`docker/mcp-registry#2949`](https://github.com/docker/mcp-registry/pull/2949)
 is open, mergeable, and review-required, refreshed on 2026-09-27 to the peeled
 0.4.0 commit `f189c2a`. Upstream rarely merges new servers. Do not repost or
-ping. Refresh `source.commit` only if a reviewer responds or 0.4.1 changes the
-container behavior.
+ping. 0.4.1 does change container behavior (Cline 4.x sessions under
+`~/.cline/data/` become readable through the `$HOME` mount), so after release
+consider refreshing `source.commit` and the Cline note in
+`plugins/docker-mcp/server.yaml`; otherwise refresh only if a reviewer
+responds.
 
 ## 6. Approve the 0.4.1 release
 
@@ -158,13 +173,14 @@ republish `plugins/mcp-registry/server.json`, then do step 2.
 
 - **Copilot default marketplace PR #56:** draft, refresh, and mark-ready steps
   are complete. Rebased 2026-12-21 onto upstream `b0216dbc`; head `003631e1`;
-  awaiting review. Respond only to reviewer feedback.
+  awaiting review. Respond only to reviewer feedback, apart from the 0.4.1
+  version bump in owner action 7.
 - **ClawHub:** frozen on 2026-09-27. The owner declined mandatory MIT-0 terms
   and retained Apache-2.0. The listing shows 0.3.2 with a clean scan; do not
   publish 0.4.x. Direct OpenClaw installation remains supported.
 - **Devin Local acceptance:** account-gated; the owner declined to register an
-  account solely for validation. The `windsurf` target is migrating toward
-  `devin`.
+  account solely for validation. The `windsurf` target routes to `devin`
+  since 0.4.1.
 - **0.4.0 release:** delivered on 2026-09-27 (PR #37, tag `v0.4.0`, wheel
   `a364b910…`, sdist `ad3ddd53…`).
 

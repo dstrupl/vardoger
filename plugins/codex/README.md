@@ -9,21 +9,26 @@ A Codex plugin that analyzes your conversation history and generates personalize
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; full findings are in
+Audited against released Vardoger 0.4.0; the fixes below ship in the upcoming
+0.4.1 patch release. Full findings are in
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openai-codex).
 
 - **Works:** history from `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, rules
   in `~/.codex/AGENTS.md` and `<project>/AGENTS.md`, and the plugin.
-- **Known issue:** text that Codex injects as "user" messages — `AGENTS.md`
-  instruction wrappers, `<environment_context>`, and Vardoger's own fenced
-  block — is counted as your input, so Vardoger can re-read its own output.
-  Filtering is planned for 0.4.1.
-- **Known gaps:** `CODEX_HOME` and `~/.codex/archived_sessions/` are not read.
-  If an `AGENTS.override.md` exists at the same level, Codex uses it instead of
-  `AGENTS.md`, so the Vardoger block there is not loaded.
-- **Manifest layout changed:** OpenAI settings now belong under
-  `extensions.com.openai` in the root `plugin.json`; `.codex-plugin/plugin.json`
-  is a fallback. The checked-in package has not been migrated yet.
+- **Fixed in 0.4.1 — host-injected text:** text that Codex injects as "user"
+  messages (`# AGENTS.md instructions` wrappers, `<environment_context>`,
+  `<external_*>`, `<skill>`, `<turn_aborted>`, and similar) and any text that
+  embeds Vardoger's own fenced block are no longer counted as your input.
+- **Since 0.4.1:** `~/.codex/archived_sessions/` is read, each conversation's
+  project comes from the rollout's `session_meta` `cwd`, and `CODEX_HOME`
+  replaces `~/.codex` for history and the global `AGENTS.md`.
+- **Since 0.4.1 — override warning:** if an `AGENTS.override.md` exists next to
+  the `AGENTS.md` Vardoger writes, Codex loads the override instead, so
+  Vardoger now warns that its block will not be loaded.
+- **Manifest updated in 0.4.1:** OpenAI settings live under
+  `extensions.com.openai` in the root `plugin.json`, with
+  `requires_local_executor: true` there and in the `.codex-plugin/plugin.json`
+  fallback.
 
 ## Install
 
@@ -61,16 +66,17 @@ The reviewer-ready listing copy, production logo, release notes, synthetic
 fixture, and exactly five positive plus three negative tests live in
 [`submission/`](./submission/README.md).
 
-The repository package now includes both the portable Agent Plugins 1.0 root
+The repository package includes both the portable Agent Plugins 1.0 root
 [`plugin.json`](./plugin.json) and the accepted
 `.codex-plugin/plugin.json` compatibility manifest. Codex discovers the
 `skills/` directory through the portable convention, while existing custom
 marketplace and local installations can continue to use the compatibility
-overlay. Current OpenAI docs place OpenAI-specific settings under
-`extensions.com.openai` in the root `plugin.json` and treat
-`.codex-plugin/plugin.json` as a fallback; moving the settings there, and
-re-running the reviewer tests, are prerequisites for the official directory
-retry.
+overlay. Since 0.4.1 the root `plugin.json` carries the OpenAI listing under
+`extensions.com.openai` with `requires_local_executor: true` (the skill runs
+the local `vardoger` CLI, so the listing is desktop-only); the overlay sets
+the same flag and an identical interface, and the submission builder rejects
+any drift between the two. Rebuilding the archive and re-running the reviewer
+tests after the 0.4.1 release remain before the official directory retry.
 
 ### Option B — Local marketplace (`pipx` + `vardoger setup codex`, always works)
 
@@ -151,7 +157,7 @@ durable instructions.
 
 ### Where the personalization lands
 
-- **Default — user-global scope:** writes to `~/.codex/AGENTS.md` (or appends a `<!-- vardoger -->` block to it), which Codex auto-loads on every session unless an `~/.codex/AGENTS.override.md` exists, in which case Codex loads that file instead. `CODEX_HOME` is not honored yet.
+- **Default — user-global scope:** writes to `~/.codex/AGENTS.md` (or appends a `<!-- vardoger -->` block to it), which Codex auto-loads on every session unless an `~/.codex/AGENTS.override.md` exists, in which case Codex loads that file instead and Vardoger warns (since 0.4.1). Since 0.4.1, `CODEX_HOME` replaces `~/.codex` when set.
 - **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land `<project>/AGENTS.md`. vardoger refuses to write project-scoped instructions into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). Without that check, an MCP server launched from `$HOME` would silently drop rules into a location Codex would never load. Supply a real workspace root or drop the `project_path` argument to write user-globally.
 
 ## Uninstall

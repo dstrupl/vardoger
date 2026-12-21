@@ -37,7 +37,9 @@ reviewer has acted on any open submission since 2026-09-27.
    Dependabot alerts opened since 2026-10-01 without matching PRs: certifi
    2026.2.25 (critical GHSA-6q48-6c7w-9gw2, fixed in 2026.10.18) and PyJWT
    2.13.0 via mcp (14 alerts including critical GHSA-ffc3-869f-jxw9, fixed in
-   2.14.0/2.15.0). A 0.4.1 patch release is planned to bump both. Code
+   2.14.0/2.15.0). The bumps to certifi 2026.11.20 and PyJWT 2.15.1 were
+   merged on `main` in PR #44 and ship in the 0.4.1 patch release, which is
+   being prepared. Code
    scanning is not configured and the repository has no GitHub topics.
 2. **PyPI and the Official MCP Registry are unchanged.** PyPI still serves
    0.4.0 (2026-09-27) as latest; the registry reports 0.4.0 active with
@@ -59,7 +61,7 @@ reviewer has acted on any open submission since 2026-09-27.
    removal sweep (#3134), but the expected automatic re-pin did not happen.
    The owner should update the submission from the claude.ai plugin dashboard
    so the pin moves to at least `v0.4.0` (`f189c2a`), preferably after 0.4.1
-   because 0.4.0 has a Claude Code history defect (see
+   because 0.4.0 has a Claude Code history defect that 0.4.1 fixes (see
    [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md#claude-code)). The curated
    `claude-plugins-official` directory still does not list Vardoger.
 5. **Copilot default-marketplace PR #56 was rebased again.** Upstream merged
@@ -88,7 +90,8 @@ reviewer has acted on any open submission since 2026-09-27.
    `cline/mcp-marketplace#1394` is still open with no comments while upstream
    bulk-closes legacy issues as “[Retired]” (129 since 2026-09-27); the owner
    should close it as superseded by #143. Cline 4.x history reading is broken
-   in 0.4.0 (see [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md#cline-4x)).
+   in 0.4.0 and fixed in 0.4.1 (see
+   [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md#cline-4x)).
 8. **McpMux has drifted from the tracked copy.** The entry is still live (last
    upstream change #118 on 2026-04-24), but `plugins/mcpmux/vardoger.json` now
    carries a newer description and the `devin` platform option. An update PR to
@@ -102,15 +105,18 @@ reviewer has acted on any open submission since 2026-09-27.
 10. **The Codex official-directory blocker may be lifted.** OpenAI's docs now
     describe a Skills only submission path and a guide for submitting Claude
     Code plugins. Skills-only plugins that need local execution must set
-    `extensions.com.openai.requires_local_executor: true`, which our manifest
-    and submission builder do not yet set; local stdio MCP would still need a
-    partner allowlist. The portal itself was not rechecked because it needs
+    `extensions.com.openai.requires_local_executor: true`. Our 0.4.0 manifest
+    did not set it; the 0.4.1 manifests now do, and the submission builder
+    validates it (see [Codex — official directory](#codex--official-directory)).
+    Local stdio MCP would still need a partner allowlist. The portal itself was not rechecked because it needs
     the owner's login. The custom marketplace remains valid; `vardoger setup
     codex` was re-run with 0.4.0 on the maintainer's machine.
 11. **Legacy Windsurf is being retired in favor of Devin.** Cascade was
     removed in Devin Desktop 3.9.19 on 2026-09-08 and `windsurf.com` redirects
     to `devin.ai`. On 2026-12-21 the owner decided to migrate the `windsurf`
-    target toward `devin`.
+    target toward `devin`; the migration ships in 0.4.1, where
+    `vardoger setup windsurf` runs the Devin setup and global rules go to
+    `~/.config/devin/AGENTS.md`.
 12. **New distribution surfaces were added as planned rows.** The pi package
     gallery, OpenCode community catalogs, the Google Antigravity Marketplace,
     JetBrains Junie extensions, a first-party skills.sh listing, and GitHub
@@ -552,11 +558,11 @@ history, surface details, and "last checked" context.
 | [**Claude Code — curated directory**](#claude-code--curated-directory) | `plugins/claude-code/` | Not started (watch-only) | — | — | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) |
 | [**Claude Code — custom**](#claude-code--custom) | `plugins/claude-code/` | Live (self-served; 0.4.0 on main) | 2026-04-27 | 2026-04-27 | `/plugin marketplace add dstrupl/vardoger` |
 | [**Codex — custom**](#codex--custom) | `.agents/plugins/` + `plugins/codex/` | Live (self-served) | 2026-07-09 | 2026-07-09 | `codex plugin marketplace add …` |
-| [**Codex — official directory**](#codex--official-directory) | `plugins/codex/` | Blocker may be lifted — retry after manifest update | — | — | [submission package](plugins/codex/submission/README.md) |
+| [**Codex — official directory**](#codex--official-directory) | `plugins/codex/` | Blocker may be lifted — manifest ready (0.4.1); owner retry pending | — | — | [submission package](plugins/codex/submission/README.md) |
 | [**GitHub Copilot CLI — custom**](#github-copilot-cli--custom) | `plugins/copilot/` | Live (self-served) | 2026-04-20 | 2026-04-20 | `copilot plugin marketplace add …` |
 | [**GitHub Copilot CLI — `awesome-copilot`**](#github-copilot-cli--awesome-copilot) | `plugins/copilot/` | Live | 2026-04-21 | 2026-04-28 | [PR #1461](https://github.com/github/awesome-copilot/pull/1461) |
-| [**GitHub Copilot CLI — default marketplace**](#github-copilot-cli--default-marketplace) | `plugins/copilot/` | Ready for review — mergeable (rebased 2026-12-21) | 2026-07-09 | — | [PR #56](https://github.com/github/copilot-plugins/pull/56) |
-| [**Devin Local / legacy Windsurf**](#windsurf-mcp-store) | `plugins/devin/` + `plugins/windsurf/` | Direct integration released; Cascade removed, `windsurf` target migrating to `devin`; live Devin acceptance account-gated | — | — | [Devin guide](plugins/devin/README.md) / [legacy guide](plugins/windsurf/README.md) |
+| [**GitHub Copilot CLI — default marketplace**](#github-copilot-cli--default-marketplace) | `plugins/copilot/` | Ready for review — mergeable (rebased 2026-12-21); bump entry to 0.4.1 after release | 2026-07-09 | — | [PR #56](https://github.com/github/copilot-plugins/pull/56) |
+| [**Devin Local / legacy Windsurf**](#windsurf-mcp-store) | `plugins/devin/` + `plugins/windsurf/` | Direct integration released; Cascade removed, `windsurf` target routed to `devin` in 0.4.1; live Devin acceptance account-gated | — | — | [Devin guide](plugins/devin/README.md) / [legacy guide](plugins/windsurf/README.md) |
 | [**Official MCP Registry**](#official-mcp-registry) | `plugins/mcp-registry/` | Live (0.4.0 latest) | 2026-04-24 | 2026-09-27 (current release) | [registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10) |
 | [**McpMux community registry**](#mcpmux-community-registry) | `plugins/mcpmux/` | Live — tracked copy newer; update PR planned | 2026-04-22 | 2026-04-24 | [PR #113](https://github.com/mcpmux/mcp-servers/pull/113) |
 | [**Docker MCP Registry**](#docker-mcp-registry) | `plugins/docker-mcp/` | Submitted — refreshed to 0.4.0; waiting | 2026-04-24 | — | [PR #2949](https://github.com/docker/mcp-registry/pull/2949) |
@@ -703,7 +709,7 @@ sweep (#3134), but the automatic re-pin described below did not happen for the
 0.4.0 release. The owner should update the submission from the claude.ai
 plugin-submissions dashboard so the pin moves to at least `v0.4.0` (`f189c2a`).
 Doing this after 0.4.1 ships is better, because 0.4.0 drops assistant messages
-from Claude Code history (see
+from Claude Code history, which 0.4.1 fixes (see
 [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md#claude-code)). Direct and
 custom-marketplace installs already resolve current `main`.
 
@@ -915,13 +921,15 @@ a clean remote fetch on 2026-09-27 using Codex CLI 0.146.0 and
 - **Surface:** [OpenAI plugin submission](https://developers.openai.com/plugins/deploy/submission)
 - **Plugin root:** `plugins/codex/`
 
-**Current status (verified from docs 2026-12-21): blocker may be lifted; retry
-after a manifest update.** OpenAI's submission docs now describe a **Skills
-only** path and a separate guide for submitting a Claude Code plugin to
-OpenAI. Skills-only plugins that need local execution must set
-`extensions.com.openai.requires_local_executor: true`; Vardoger's manifest and
-`scripts/build-codex-submission.py` do not set it yet, so the archive must be
-rebuilt after that change. Local stdio MCP would still need a partner
+**Current status (verified from docs 2026-12-21): blocker may be lifted;
+manifest ready, owner retry pending.** OpenAI's submission docs now describe a
+**Skills only** path and a separate guide for submitting a Claude Code plugin
+to OpenAI. Skills-only plugins that need local execution must set
+`extensions.com.openai.requires_local_executor: true`. The 0.4.0 manifest did
+not; for 0.4.1 the root `plugin.json` carries the OpenAI listing under
+`extensions.com.openai` with that flag, the `.codex-plugin` overlay sets it
+too, and `scripts/build-codex-submission.py` rejects drift between them. The
+archive must be rebuilt after 0.4.1 is released. Local stdio MCP would still need a partner
 allowlist, so the MCP server stays out of this submission. Whether the portal
 now offers Skills only was not rechecked because it needs the owner's login.
 
@@ -1074,7 +1082,8 @@ matching upstream insertion order. `README.md` applied cleanly. Locally the
 JSON parses, holds 19 unique entries, and leaves upstream entries unchanged.
 GitHub reports `MERGEABLE`, merge state `BLOCKED`, and review decision
 `REVIEW_REQUIRED`, so the only remaining gate is required review. No comment
-was posted.
+was posted. The entry names Vardoger 0.4.0; once 0.4.1 is released the PR
+needs a follow-up commit bumping it to 0.4.1.
 
 The default Copilot CLI plugin marketplace is public and accepts contributed
 plugins through pull requests. Focused
@@ -1100,9 +1109,11 @@ reported. Future work is reviewer response, not another unsolicited refresh.
 - **Plugin root:** `plugins/windsurf/`
 
 **Current status (verified 2026-12-21): Cascade is gone; the `windsurf`
-target is migrating to `devin`.** Devin Desktop 3.9.19 removed Cascade on
+target routes to `devin` in 0.4.1.** Devin Desktop 3.9.19 removed Cascade on
 2026-09-08, and `windsurf.com` now redirects to `devin.ai`. On 2026-12-21 the
-owner decided to migrate the `windsurf` target toward `devin`. There is still
+owner decided to migrate the `windsurf` target toward `devin`; in 0.4.1
+`vardoger setup windsurf` prints a deprecation notice and runs the Devin
+setup, and global rules go to `~/.config/devin/AGENTS.md`. There is still
 no public third-party submission flow, and live Devin acceptance remains
 account-gated. Which legacy paths still matter is tracked in
 [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md#legacy-windsurf--cascade--devin).
@@ -1633,16 +1644,17 @@ As of 2026-12-21:
    community catalog pin.
 2. Owner: follow up with Grok Build (formerly Cursor) support on the
    2026-09-27 recovery application; do not submit a duplicate.
-3. Add `requires_local_executor` to the Codex manifest and submission builder,
-   rebuild the archive, and have the owner retry the official directory via
-   Skills only.
+3. Codex official directory: `requires_local_executor` is now in the Codex
+   manifests and enforced by the submission builder (0.4.1). After release,
+   rebuild the archive and have the owner retry via Skills only.
 4. Owner: close legacy Cline issue #1394 as superseded by
    `cline/marketplace#143`; leave #143 open without further investment.
 5. Open the planned McpMux update PR for the newer tracked definition.
 6. Wait on Copilot PR #56 (rebased 2026-12-21) and Docker PR #2949 without
-   reposting or pinging.
-7. Keep ClawHub frozen and Devin live acceptance account-gated; migrate the
-   `windsurf` target toward `devin`.
+   reposting or pinging; after 0.4.1 is released, push a commit bumping the
+   PR #56 entry to 0.4.1.
+7. Keep ClawHub frozen and Devin live acceptance account-gated. The
+   `windsurf` → `devin` migration ships in 0.4.1.
 8. Optional owner discovery work: repository topics and a first-party skills.sh
    listing. Host-backed planned surfaces wait on PRD Phase 8 host support.
 

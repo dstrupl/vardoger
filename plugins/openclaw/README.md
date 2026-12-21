@@ -5,16 +5,20 @@ history and generates personalized instructions.
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0 and OpenClaw v2026.12.16; full
-findings are in [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openclaw).
+Audited against released Vardoger 0.4.0 and OpenClaw v2026.12.16; the fix
+below ships in the upcoming 0.4.1 patch release. Full findings are in
+[`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openclaw).
 
 - **Works:** legacy JSONL history; the opt-in Gateway route, whose
   `sessions.list` / `chat.history` parameters and paging still match the
   current closed schemas; and the global skill in
   `~/.openclaw/skills/<name>/SKILL.md`.
-- **Known gap:** history rows flagged `__openclaw.truncated` are included as
-  partial text. The official UI recovers the full message with
-  `chat.message.get`; Vardoger plans equivalent handling.
+- **Fixed in 0.4.1 — truncated rows:** 0.4.0 included history rows flagged
+  `__openclaw.truncated` as partial text. 0.4.1 recovers the full message
+  through `openclaw gateway call chat.message.get`, as the official UI does.
+  If the Gateway refuses or the call fails, Vardoger keeps the partial text,
+  logs a warning with counts only, and stops attempting recovery for the rest
+  of the read.
 - **Project scope:** OpenClaw reads `<project>/skills/` only when that
   directory is the agent workspace (default `~/.openclaw/workspace`), so a
   project-scoped write elsewhere is not loaded.
@@ -28,7 +32,9 @@ findings are in [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#openclaw).
 OpenClaw 2.0 moved canonical sessions and transcripts to per-agent SQLite
 databases. Vardoger never queries those private tables. Current history is read
 only through the official `openclaw gateway call` CLI, using the read-only
-`sessions.list` and `chat.history` RPCs. This route is opt-in and currently
+`sessions.list` and `chat.history` RPCs, plus (since 0.4.1) `chat.message.get`
+for rows that `chat.history` marks as truncated. All three need only the
+`operator.read` scope. This route is opt-in and currently
 requires a full read because Vardoger's file-hash checkpoints have not yet been
 migrated to Gateway message anchors:
 

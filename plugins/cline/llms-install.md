@@ -18,12 +18,15 @@ policy.
 
 ## Compatibility note (2026-12-21)
 
-Tell the user about this limitation before running an analysis. Vardoger
-0.4.0 reads only pre-v4 Cline task history from VS Code `globalStorage`. Cline
-4.x stores sessions in `~/.cline/data/sessions/<id>/<id>.messages.json`, which
-0.4.0 does not read, so on Cline 4.x the analysis finds no history. A fix is
-planned for 0.4.1. Rule writing and the MCP server work as described below.
-Details:
+Cline 4.x stores sessions in `~/.cline/data/sessions/<id>/<id>.messages.json`.
+Vardoger 0.4.0 reads only pre-v4 Cline task history from VS Code
+`globalStorage`, so on Cline 4.x it finds no history. This is fixed in
+Vardoger 0.4.1, which reads Cline 4.x sessions, pre-SDK
+`~/.cline/data/tasks/` histories, and the legacy `globalStorage` tasks, and
+honors `CLINE_DIR`, `CLINE_DATA_DIR`, and `CLINE_SESSION_DATA_DIR`. If
+`vardoger --version` reports 0.4.0, tell the user that Cline 4.x history needs
+0.4.1 or newer before running an analysis. Rule writing and the MCP server
+work as described below. Details:
 [`HOST_COMPATIBILITY.md`](https://github.com/dstrupl/vardoger/blob/main/HOST_COMPATIBILITY.md#cline-4x).
 
 ## Prerequisites
@@ -51,7 +54,8 @@ Verify:
 vardoger --version
 ```
 
-The output should be `0.4.0` or newer.
+The output should be `0.4.1` or newer for Cline 4.x history (0.4.0 only reads
+pre-v4 task history).
 
 If this server was installed from the current Cline marketplace, its generated
 configuration runs `uvx vardoger mcp`; a separate `pipx` install is not needed.
@@ -64,11 +68,14 @@ Run:
 vardoger setup cline
 ```
 
-This prepares Cline's documented user-global rules directory. The writer
-creates `~/Documents/Cline/Rules/vardoger.md` when the user runs
+This prepares Cline's documented user-global rules directory and, since
+0.4.1, installs the analyze skill at
+`~/.cline/skills/vardoger-analyze/SKILL.md`. The writer creates
+`~/Documents/Cline/Rules/vardoger.md` when the user runs
 `vardoger analyze --platform cline`. An explicit `--scope project --project
-<workspace>` instead writes `.clinerules/vardoger.md` in that project. Cline
-still reads `.clinerules`, although it now prefers `.cline/rules/`.
+<workspace>` instead writes `.cline/rules/vardoger.md` in that project; if the
+project already has a legacy `.clinerules` file or directory, Vardoger keeps
+that layout.
 
 ## Step 3 — Register the MCP server with Cline
 
@@ -96,7 +103,8 @@ The `VARDOGER_MCP_PLATFORM=cline` environment variable is required — it
 tells the vardoger MCP server to analyze Cline conversation history and
 default to Cline's user-global rules rather than Cursor's rules. An MCP write
 with `scope="project"` and `project_path="<workspace>"` selects project-only
-`.clinerules` delivery.
+delivery to `.cline/rules/vardoger.md` (or an existing `.clinerules`
+layout).
 
 Use Cline's built-in MCP editor if available; do not hand-edit the JSON
 file if Cline exposes an "Add server" UI that accepts the snippet above.
@@ -118,7 +126,10 @@ If the user wants to remove vardoger later:
 pipx uninstall vardoger
 ```
 
-Also remove the `"vardoger"` entry from `cline_mcp_settings.json` and delete
-`~/Documents/Cline/Rules/vardoger.md`. Delete `.clinerules/vardoger.md` only
-from projects where Vardoger was explicitly asked to write project-scoped
-personalization.
+Also remove the `"vardoger"` entry from `cline_mcp_settings.json`, delete
+`~/Documents/Cline/Rules/vardoger.md`, and delete the
+`~/.cline/skills/vardoger-analyze/` directory if `vardoger setup cline`
+installed it. Delete `.cline/rules/vardoger.md` (or, in legacy layouts,
+`.clinerules/vardoger.md` or the fenced Vardoger block in a single-file
+`.clinerules`) only from projects where Vardoger was explicitly asked to write
+project-scoped personalization.

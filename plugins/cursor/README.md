@@ -13,15 +13,17 @@ existing plugin package.
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; full findings are in
+Audited against released Vardoger 0.4.0; the fix below ships in the upcoming
+0.4.1 patch release. Full findings are in
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#grok-build-formerly-cursor).
 
 - **Works:** history from `~/.cursor/projects/<slug>/agent-transcripts/`,
   project rules in `.cursor/rules/vardoger.mdc` (`alwaysApply: true`), the MCP
   server in `~/.cursor/mcp.json`, and both plugin manifests.
-- **Known issue:** subagent transcripts under
-  `agent-transcripts/<parent>/subagents/*.jsonl` are counted as separate user
-  conversations, which skews analysis. A fix is planned for 0.4.1.
+- **Fixed in 0.4.1:** 0.4.0 counted subagent transcripts under
+  `agent-transcripts/<parent>/subagents/*.jsonl` as separate user
+  conversations, which skewed analysis. 0.4.1 skips them, and the CLI labels
+  the `cursor` target "Grok Build (formerly Cursor)".
 - **Not covered yet:** the new `grok` terminal app (`$GROK_HOME`, default
   `~/.grok`). It reads `.grok/rules`, and also `.cursor/rules` and
   `.claude/rules`, so project rules written here may reach it, but its history
