@@ -1,4 +1,4 @@
-# vardoger — GitHub Copilot CLI Plugin
+# vardoger — GitHub Copilot
 
 A [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/copilot-cli) plugin
 that analyzes your conversation history and generates personalized instructions.
@@ -17,11 +17,9 @@ Audited against released Vardoger 0.4.0; full findings are in
   the legacy flat JSONL layout, instructions in
   `~/.copilot/copilot-instructions.md` and `.github/copilot-instructions.md`,
   and the plugin plus marketplace.
-- **Scope:** Copilot CLI only. VS Code Copilot Chat history is not read; a
-  separate `vscode` platform is planned for 0.5.0
-  ([PRD Phase 8](../../PRD.md#phase-8--host-coverage-refresh-2026-12-audit--)).
-  The instruction files Vardoger writes are also read by VS Code's Copilot
-  harness, so the generated rules already reach VS Code.
+- **Scope:** Use `copilot` for the CLI and VS Code's default Copilot
+  harness. Use `vscode` for Local-harness history and chat exports.
+  Both targets update the same instructions block.
 - **Native overlap:** high — Copilot Memory, `/chronicle improve`, and
   Dreaming (preview). See [Why use Vardoger when Copilot has
   Memory?](#why-use-vardoger-when-copilot-has-memory).
@@ -91,6 +89,27 @@ This ensures `~/.copilot/copilot-instructions.md` exists so that
 `<!-- vardoger:start --> ... <!-- vardoger:end -->` fenced section. This
 path does **not** register the analyze skill with the Copilot CLI; use
 Option A or B if you want Copilot to discover the `analyze` skill.
+
+## GitHub Copilot in VS Code
+
+```bash
+pipx install vardoger
+vardoger setup vscode
+```
+
+In Copilot Chat, ask Vardoger to personalize your assistant and name the
+history you want to use.
+
+- Use `--platform copilot` for sessions run with VS Code's default Copilot
+  harness. The Copilot CLI engine stores their history in
+  `~/.copilot/session-state/`.
+- Use `--platform vscode` for Local-harness history or files saved with
+  **Chat: Export Chat…** to `~/.vardoger/imports/vscode/`. VS Code exports
+  omit the session ID, so analyzing a saved session alongside its export can
+  count it twice.
+
+Setup writes the shared skill to `~/.copilot/skills/vardoger-analyze/`
+and prints an optional MCP registration command.
 
 ## Usage
 

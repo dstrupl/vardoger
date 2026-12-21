@@ -6,7 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Work toward 0.5.0 (new hosts from the maintainer's tool survey).
+## [0.5.0] — 2026-12-21
+
+Adds Pi, GitHub Copilot in VS Code, and OpenCode V2 integrations.
 
 ### Added
 
@@ -27,8 +29,8 @@ Work toward 0.5.0 (new hosts from the maintainer's tool survey).
   `vardoger:opencode` section into `~/.config/opencode/AGENTS.md` or the
   project `AGENTS.md`, warning when the global file would disable OpenCode's
   `~/.claude/CLAUDE.md` fallback.
-- Keyed fingerprint checkpoints for history served by an API rather than
-  files, so unchanged OpenCode sessions are not exported again.
+- Keyed fingerprint checkpoints skip unchanged OpenCode sessions with
+  previously analyzed messages.
 
 ### Changed
 
@@ -41,6 +43,19 @@ Work toward 0.5.0 (new hosts from the maintainer's tool survey).
 
 - Backslashes in generated rules are written literally instead of being
   interpreted as regular-expression escapes when a section is replaced.
+- OpenCode setup discovers the CLI bundled with OpenCode Desktop on macOS
+  when the standalone executable is absent from `PATH`.
+- The shared Copilot skill chooses the history source before analysis, so
+  Copilot CLI and the default VS Code harness use `copilot` while VS Code
+  Local sessions and chat exports use `vscode`.
+
+### Known limitations
+
+- VS Code exports omit the session ID. An export and the same session in
+  local storage can both be counted.
+- OpenCode's separate CLI invocations can export the same sessions again.
+  MCP batch requests reuse the exports within the same process. Turns copied
+  into a fork can still be counted in both the fork and its original session.
 
 ## [0.4.1] — 2026-12-21
 
