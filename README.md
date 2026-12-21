@@ -2,7 +2,7 @@
 
 Vardoger reads local conversation history from AI coding assistants and turns
 your recurring preferences and workflows into instructions the assistant can
-load. Version 0.5.0 adds Pi, GitHub Copilot in VS Code, and OpenCode V2.
+load. Version 0.5.0 added Pi, GitHub Copilot in VS Code, and OpenCode V2.
 The [platform table](#supported-platforms) lists the available history sources
 and where each integration writes its instructions.
 

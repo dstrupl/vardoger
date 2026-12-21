@@ -7,7 +7,7 @@ Cline's current catalog.
 ## Status (2026-12-21)
 
 PR #143 remains open. The legacy `cline/mcp-marketplace#1394` issue was closed
-as superseded. The published 0.5.0 CLI supports Cline 4.x history, and direct
+as superseded. The current CLI supports Cline 4.x history, and direct
 setup is available via `vardoger setup cline`. See
 [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#cline-4x).
 

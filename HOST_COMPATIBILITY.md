@@ -25,9 +25,11 @@ documentation or upstream source on `main`.
 
 ## Summary
 
-The published 0.5.0 wheel completed `vardoger setup` for all 11 platform
-targets in isolated home directories on 2026-12-21. The per-host notes below
-record where history reads and host loading were exercised.
+The published 0.5.1 wheel completed `vardoger setup` for all 11 platform
+targets in isolated home directories on 2026-12-21. Clean profiles also
+installed the 0.5.1 Claude Code, Codex, and Copilot CLI packages from the
+repository and the Pi package from npm. The per-host notes below record
+where history reads and host loading were exercised.
 
 | Host (current name) | History read | Rules write | Skill / plugin / MCP | Overall |
 | --- | --- | --- | --- | --- |
@@ -45,7 +47,7 @@ maintainer's machine with counts only):
 
 | Host | History read | Rules write | Skill / plugin / MCP | Local evidence |
 | --- | --- | --- | --- | --- |
-| Pi 1.10.0 | `~/.pi/agent/sessions/**/*.jsonl` v3; user/assistant text only; fork copies deduplicated by `(id, timestamp)` against `parentSession` | `vardoger:pi` section in the first context file pi loads per directory (`AGENTS.md`, else an existing `CLAUDE.md`); warns on `AGENTS.override.md` | Skill `~/.pi/agent/skills/vardoger-analyze`, `/vardoger` prompt template; `pi mcp add` printed; [`vardoger-pi` 0.5.0](https://www.npmjs.com/package/vardoger-pi/v/0.5.0) installed from npm and loaded both commands in a clean profile | 4 conversations, 15 user / 21 assistant messages |
+| Pi 1.10.0 | `~/.pi/agent/sessions/**/*.jsonl` v3; user/assistant text only; fork copies deduplicated by `(id, timestamp)` against `parentSession` | `vardoger:pi` section in the first context file pi loads per directory (`AGENTS.md`, else an existing `CLAUDE.md`); warns on `AGENTS.override.md` | Skill `~/.pi/agent/skills/vardoger-analyze`, `/vardoger` prompt template; `pi mcp add` printed; [`vardoger-pi` 0.5.1](https://www.npmjs.com/package/vardoger-pi/v/0.5.1) installed from npm and loaded both commands in a clean profile | 4 conversations, 15 user / 21 assistant messages |
 | GitHub Copilot in VS Code 1.146 | Local harness `workspaceStorage/*/chatSessions/*.json` + replayed `*.jsonl` (kinds 0–3), empty-window sessions, `~/.vardoger/imports/vscode/` exports. Default Copilot harness sessions live in `~/.copilot/session-state` and are read by `--platform copilot` (locally only empty placeholders) | Shares the Copilot CLI block (`~/.copilot/copilot-instructions.md`, `.github/copilot-instructions.md`) | Shared Copilot skill in `~/.copilot/skills/vardoger-analyze` with history source selection; `code --add-mcp` printed | 89 sessions, 304 user / 299 assistant messages, 7 projects |
 | OpenCode V2 (CLI 2.6.6) | Opt-in `VARDOGER_OPENCODE_HISTORY=1`; `opencode api session.list` (the `get /api/session --param` form ignores params on 2.6.6) + `opencode session export`; top-level, non-archived only; keyed fingerprint checkpoints; database never opened | `vardoger:opencode` section in `~/.config/opencode/AGENTS.md` (warns about the `~/.claude/CLAUDE.md` fallback) or project `AGENTS.md` | Skill `~/.config/opencode/skills/vardoger-analyze`, `/vardoger` command; `opencode mcp add` printed | 2 top-level sessions (16 subagent children skipped), 16 user / 131 assistant messages |
 

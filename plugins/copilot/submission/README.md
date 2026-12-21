@@ -15,7 +15,7 @@ its enabled `analyze` skill. The test copy used a temporary catalog name
 because Copilot reserves `copilot-plugins` for the canonical repository.
 The standalone `vardoger-analyze` skill is live in `github/awesome-copilot`.
 
-The marketplace entry installs the CLI plugin. The 0.5.0 PyPI package also
+The marketplace entry installs the CLI plugin. The current PyPI package also
 supports [VS Code Copilot](../README.md#github-copilot-in-vs-code) through
 `vardoger setup vscode`. See
 [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#github-copilot-cli).
