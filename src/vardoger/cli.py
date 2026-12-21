@@ -41,6 +41,7 @@ from vardoger.writers.copilot import clear_copilot_rules, write_copilot_rules
 from vardoger.writers.cursor import clear_cursor_rules, write_cursor_rules
 from vardoger.writers.devin import clear_devin_rules, write_devin_rules
 from vardoger.writers.openclaw import clear_openclaw_rules, write_openclaw_rules
+from vardoger.writers.pi import clear_pi_rules, write_pi_rules
 from vardoger.writers.windsurf import clear_windsurf_rules, write_windsurf_rules
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ PLATFORM_KEY = {
     "windsurf": "windsurf",
     "cline": "cline",
     "devin": "devin",
+    "pi": "pi",
 }
 
 PLATFORM_CHOICES = [
@@ -65,6 +67,7 @@ PLATFORM_CHOICES = [
     "windsurf",
     "cline",
     "devin",
+    "pi",
 ]
 
 
@@ -142,6 +145,12 @@ def _devin_reader(file_filter: _FileFilter | None = None) -> list[Conversation]:
     return read_devin_history(file_filter=file_filter)
 
 
+def _pi_reader(file_filter: _FileFilter | None = None) -> list[Conversation]:
+    from vardoger.history.pi import read_pi_history
+
+    return read_pi_history(file_filter=file_filter)
+
+
 _HISTORY_DISPATCH: dict[str, Callable[..., list[Conversation]]] = {
     "cursor": _cursor_reader,
     "claude-code": _claude_code_reader,
@@ -151,6 +160,7 @@ _HISTORY_DISPATCH: dict[str, Callable[..., list[Conversation]]] = {
     "windsurf": _windsurf_reader,
     "cline": _cline_reader,
     "devin": _devin_reader,
+    "pi": _pi_reader,
 }
 
 
@@ -213,6 +223,9 @@ _WRITE_DISPATCH: dict[str, Callable[..., Path]] = {
     "devin": lambda content, scope, project_path: write_devin_rules(
         content, scope=scope, project_path=project_path
     ),
+    "pi": lambda content, scope, project_path: write_pi_rules(
+        content, scope=scope, project_path=project_path
+    ),
 }
 
 _CLEAR_DISPATCH: dict[str, Callable[..., bool]] = {
@@ -232,6 +245,7 @@ _CLEAR_DISPATCH: dict[str, Callable[..., bool]] = {
     ),
     "cline": lambda scope, project_path: clear_cline_rules(scope=scope, project_path=project_path),
     "devin": lambda scope, project_path: clear_devin_rules(scope=scope, project_path=project_path),
+    "pi": lambda scope, project_path: clear_pi_rules(scope=scope, project_path=project_path),
 }
 
 
@@ -255,7 +269,7 @@ def _clear_platform(platform: str, scope: str, project_path: Path | None) -> boo
 
 def _get_reader_base(platform: str) -> Path:
     """Return the base directory for a platform's history files."""
-    from vardoger.config import ClaudeCodeConfig, CodexConfig, CopilotConfig
+    from vardoger.config import ClaudeCodeConfig, CodexConfig, CopilotConfig, PiConfig
     from vardoger.history.cursor import DEFAULT_CURSOR_DIR
     from vardoger.history.devin import DEFAULT_DEVIN_DIR
     from vardoger.history.openclaw import DEFAULT_OPENCLAW_DIR
@@ -269,6 +283,7 @@ def _get_reader_base(platform: str) -> Path:
         "copilot": CopilotConfig.from_env().session_state_dir,
         "windsurf": DEFAULT_WINDSURF_DIR,
         "devin": DEFAULT_DEVIN_DIR,
+        "pi": PiConfig.from_env().sessions_dir,
     }[platform]
 
 
@@ -314,6 +329,7 @@ def _run_setup(args: argparse.Namespace) -> None:
         setup_cursor,
         setup_devin,
         setup_openclaw,
+        setup_pi,
         setup_windsurf,
     )
 
@@ -334,6 +350,8 @@ def _run_setup(args: argparse.Namespace) -> None:
         setup_cline()
     elif platform == "devin":
         setup_devin()
+    elif platform == "pi":
+        setup_pi()
 
 
 # -- status --

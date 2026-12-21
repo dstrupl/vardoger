@@ -10,17 +10,19 @@ Handles post-install registration for each supported platform:
   - Windsurf (legacy): prints a deprecation notice and runs the Devin setup
   - Cline: installs a native skill and prepares the global rules directory
   - Devin: installs a native skill and prepares supported ATIF imports/rules
+  - Pi: installs a skill and /vardoger prompt template; prints the MCP command
 """
 
 from __future__ import annotations
 
+import shlex
 import sys
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from vardoger import __version__
-from vardoger.config import ClineConfig, CopilotConfig
+from vardoger.config import ClineConfig, CopilotConfig, PiConfig
 from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
 from vardoger.models import (
     ClaudePluginManifest,
@@ -35,7 +37,7 @@ from vardoger.models import (
     McpServerConfig,
     PluginAuthor,
 )
-from vardoger.prompts import analyze_skill_body
+from vardoger.prompts import analyze_skill_body, pi_vardoger_command
 from vardoger.writers.cline import cline_global_rules_dir
 from vardoger.writers.windsurf import legacy_global_rules_path
 
@@ -100,10 +102,12 @@ _PLATFORM_LABELS: dict[str, str] = {
     "openclaw": "OpenClaw",
     "cline": "Cline",
     "devin": "Devin Local",
+    "pi": "Pi",
 }
 
 _PLATFORM_SKILL_NAMES: dict[str, str] = {
     "cline": "vardoger-analyze",
+    "pi": "vardoger-analyze",
 }
 
 
@@ -376,6 +380,50 @@ def setup_devin() -> None:
     print("Enable a supported transcript for each new CLI session with:")
     print(f"  devin --export {import_dir}/<session-name>.json -- <prompt>")
     print("Then run `vardoger analyze --platform devin`.")
+    print()
+    _print_getting_started()
+
+
+def setup_pi() -> None:
+    """Install pi's skill and ``/vardoger`` prompt template; print the MCP command.
+
+    pi scans ``<agent-dir>/skills/<name>/SKILL.md`` and exposes
+    ``<agent-dir>/prompts/*.md`` as slash commands (``PI_CODING_AGENT_DIR``
+    relocates ``~/.pi/agent``). Registering the MCP server edits pi's own
+    ``mcp.json``, so the ``pi mcp add`` command is printed rather than run.
+    """
+    config = PiConfig.from_env()
+    skill_name = _PLATFORM_SKILL_NAMES["pi"]
+    skill_dir = config.skills_dir / skill_name
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(_render_skill("pi"), encoding="utf-8")
+
+    command_path = config.prompts_dir / "vardoger.md"
+    command_path.parent.mkdir(parents=True, exist_ok=True)
+    command_path.write_text(pi_vardoger_command(), encoding="utf-8")
+
+    mcp_command = shlex.join(
+        [
+            "pi",
+            "mcp",
+            "add",
+            "vardoger",
+            "--env",
+            "VARDOGER_MCP_PLATFORM=pi",
+            "--",
+            sys.executable,
+            "-m",
+            "vardoger.mcp_server",
+        ]
+    )
+    print(f"Installed pi skill at {skill_dir}")
+    print(f"Installed pi prompt template at {command_path}")
+    print(f"Run /reload in pi, then use /skill:{skill_name} or /vardoger.")
+    print("Or run `vardoger analyze --platform pi` to write a personalization into")
+    print(f"the context file pi loads from {config.agent_dir} (AGENTS.md by default).")
+    print()
+    print("Optional: expose the vardoger MCP tools to pi with:")
+    print(f"  {mcp_command}")
     print()
     _print_getting_started()
 

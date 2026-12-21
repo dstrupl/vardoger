@@ -57,6 +57,11 @@ def analyze_skill_body(platform_slug: str, platform_name: str) -> str:
     return body
 
 
+def pi_vardoger_command() -> str:
+    """Return pi's ``/vardoger`` prompt template (frontmatter included)."""
+    return load_prompt("pi_vardoger_command")
+
+
 def feedback_context_prompt(
     kept_rules: list[str],
     removed_rules: list[str],

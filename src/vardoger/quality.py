@@ -237,6 +237,12 @@ def _devin_history() -> list[Conversation]:
     return read_devin_history()
 
 
+def _pi_history() -> list[Conversation]:
+    from vardoger.history.pi import read_pi_history
+
+    return read_pi_history()
+
+
 _HISTORY_DISPATCH = {
     "cursor": _cursor_history,
     "claude-code": _claude_code_history,
@@ -246,6 +252,7 @@ _HISTORY_DISPATCH = {
     "windsurf": _windsurf_history,
     "cline": _cline_history,
     "devin": _devin_history,
+    "pi": _pi_history,
 }
 
 
@@ -266,6 +273,7 @@ _PLATFORM_STATE_KEY = {
     "windsurf": "windsurf",
     "cline": "cline",
     "devin": "devin",
+    "pi": "pi",
 }
 
 

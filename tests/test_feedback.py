@@ -225,6 +225,25 @@ def test_detect_edits_cline_covers_global_scope(fake_home, tmp_path):
     assert "global cline rule" in store.get_feedback("cline").added_rules
 
 
+def test_detect_edits_covers_pi_project_scope(tmp_path):
+    from vardoger.writers.pi import read_pi_rules, write_pi_rules
+
+    project = _make_cursor_project(tmp_path / "proj")
+    store = CheckpointStore(state_dir=tmp_path / "state")
+
+    output = write_pi_rules(GENERATED, scope="project", project_path=project)
+    round_tripped = read_pi_rules(scope="project", project_path=project)
+    assert round_tripped is not None
+    _seed_generation(store, "pi", output, round_tripped)
+
+    assert detect_edits("pi", store, scope="project", project_path=project) is None
+
+    write_pi_rules(round_tripped + "\n- pi extra rule", scope="project", project_path=project)
+
+    assert detect_edits("pi", store, scope="project", project_path=project) is not None
+    assert "pi extra rule" in store.get_feedback("pi").added_rules
+
+
 def test_detect_edits_is_idempotent_after_reverting(tmp_path):
     from vardoger.writers.cursor import write_cursor_rules
 

@@ -27,6 +27,7 @@ PLATFORM_KEY = {
     "windsurf": "windsurf",
     "cline": "cline",
     "devin": "devin",
+    "pi": "pi",
 }
 
 DEFAULT_NEW_CONVERSATION_THRESHOLD = 5
@@ -42,6 +43,7 @@ def _discover_files(platform: str) -> list[tuple]:
     from vardoger.history.cursor import discover_cursor_files
     from vardoger.history.devin import discover_devin_files
     from vardoger.history.openclaw import discover_openclaw_files
+    from vardoger.history.pi import discover_pi_files
     from vardoger.history.windsurf import discover_windsurf_files
 
     dispatch = {
@@ -53,6 +55,7 @@ def _discover_files(platform: str) -> list[tuple]:
         "windsurf": discover_windsurf_files,
         "cline": discover_cline_files,
         "devin": discover_devin_files,
+        "pi": discover_pi_files,
     }
     discover = dispatch.get(platform)
     return discover() if discover is not None else []

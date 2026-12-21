@@ -26,6 +26,7 @@ VERSIONED_MANIFESTS = (
     "plugins/cursor/.cursor-plugin/plugin.json",
     "plugins/cursor/plugin.json",
     "plugins/devin/.devin-plugin/plugin.json",
+    "plugins/pi/package.json",
 )
 
 
@@ -188,3 +189,31 @@ def test_devin_native_plugin_package() -> None:
     assert manifest.skills == "./skills/"
     assert (plugin_root / "skills" / "analyze" / "SKILL.md").is_file()
     assert mcp_config.mcpServers["vardoger"].env == {"VARDOGER_MCP_PLATFORM": "devin"}
+
+
+def test_pi_package_manifest() -> None:
+    """The pi package exposes the rendered skill and prompt via its ``pi`` manifest."""
+    plugin_root = REPO_ROOT / "plugins" / "pi"
+    manifest = json.loads((plugin_root / "package.json").read_text(encoding="utf-8"))
+
+    assert manifest == {
+        "name": "vardoger-pi",
+        "version": __version__,
+        "description": (
+            "Personalizes Pi from your local conversation history using the active host model."
+        ),
+        "keywords": ["pi-package", "personalization", "skills", "local-first"],
+        "homepage": "https://github.com/dstrupl/vardoger",
+        "repository": {
+            "type": "git",
+            "url": "git+https://github.com/dstrupl/vardoger.git",
+            "directory": "plugins/pi",
+        },
+        "bugs": "https://github.com/dstrupl/vardoger/issues",
+        "license": "Apache-2.0",
+        "author": "David Strupl",
+        "files": ["skills", "prompts", "README.md"],
+        "pi": {"skills": ["./skills"], "prompts": ["./prompts/*.md"]},
+    }
+    assert (plugin_root / "skills" / "vardoger-analyze" / "SKILL.md").is_file()
+    assert (plugin_root / "prompts" / "vardoger.md").is_file()

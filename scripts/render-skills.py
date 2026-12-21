@@ -4,10 +4,11 @@
 """Render the per-platform analyze skills from the shared template.
 
 The skill body is identical across Claude Code, Codex, GitHub Copilot CLI,
-OpenClaw, Windsurf, Cline, and Devin except for the platform name shown in prose and the
-`--platform` slug used in example CLI invocations. OpenClaw additionally needs
-extra YAML frontmatter to satisfy ClawHub's schema (see `openclaw/clawhub`
-docs/skill-format.md).
+OpenClaw, Windsurf, Cline, Devin, and Pi except for the platform name shown in prose
+and the `--platform` slug used in example CLI invocations. OpenClaw additionally
+needs extra YAML frontmatter to satisfy ClawHub's schema (see `openclaw/clawhub`
+docs/skill-format.md). Pi's `/vardoger` prompt template is copied verbatim into
+its package as well.
 
 Usage:
 
@@ -30,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from vardoger import __version__  # noqa: E402
-from vardoger.prompts import analyze_skill_body  # noqa: E402
+from vardoger.prompts import analyze_skill_body, pi_vardoger_command  # noqa: E402
 
 TEMPLATE_PATH = REPO_ROOT / "src" / "vardoger" / "prompts" / "analyze_skill_body.md"
 
@@ -104,6 +105,17 @@ _TARGETS: tuple[PluginTarget, ...] = (
         platform_name="Devin Local",
         output=REPO_ROOT / "plugins" / "devin" / "skills" / "analyze" / "SKILL.md",
     ),
+    PluginTarget(
+        platform_slug="pi",
+        platform_name="Pi",
+        output=REPO_ROOT / "plugins" / "pi" / "skills" / "vardoger-analyze" / "SKILL.md",
+        skill_name="vardoger-analyze",
+    ),
+)
+
+# Package resources copied verbatim from a runtime prompt file.
+_COPIES: tuple[tuple[Path, str], ...] = (
+    (REPO_ROOT / "plugins" / "pi" / "prompts" / "vardoger.md", pi_vardoger_command()),
 )
 
 
@@ -143,10 +155,10 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"template not found: {TEMPLATE_PATH}\n")
         return 2
 
+    outputs = [(target.output, _render(target)) for target in _TARGETS] + list(_COPIES)
     drift = False
-    for target in _TARGETS:
-        rendered = _render(target)
-        current = target.output.read_text(encoding="utf-8") if target.output.exists() else ""
+    for output, rendered in outputs:
+        current = output.read_text(encoding="utf-8") if output.exists() else ""
 
         if rendered == current:
             continue
@@ -154,14 +166,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.check:
             drift = True
             sys.stderr.write(
-                f"drift: {target.output.relative_to(REPO_ROOT)} is out of sync with "
-                f"{TEMPLATE_PATH.relative_to(REPO_ROOT)}\n"
+                f"drift: {output.relative_to(REPO_ROOT)} is out of sync with "
+                f"its source under {TEMPLATE_PATH.parent.relative_to(REPO_ROOT)}\n"
             )
-            sys.stderr.write(_diff(rendered, current, str(target.output.relative_to(REPO_ROOT))))
+            sys.stderr.write(_diff(rendered, current, str(output.relative_to(REPO_ROOT))))
         else:
-            target.output.parent.mkdir(parents=True, exist_ok=True)
-            target.output.write_text(rendered, encoding="utf-8")
-            print(f"wrote {target.output.relative_to(REPO_ROOT)}")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(rendered, encoding="utf-8")
+            print(f"wrote {output.relative_to(REPO_ROOT)}")
 
     if drift:
         sys.stderr.write("\nRun `uv run scripts/render-skills.py` to regenerate.\n")
