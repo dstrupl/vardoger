@@ -1,8 +1,8 @@
 # vardoger — Product Requirements Document
 
-> **Version:** 0.5.0
+> **Version:** 0.5.1
 > **Last updated:** 2026-12-21
-> **Status:** Public beta. Version 0.5.0 adds Pi, GitHub Copilot in VS Code, and OpenCode V2. See [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for verification and remaining gaps.
+> **Status:** Public beta. Version 0.5.1 adds a read-only preview and updates the Codex skill. See [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md) for host verification and [`MARKETPLACE_STATUS.md`](./MARKETPLACE_STATUS.md) for current install routes.
 >
 > **Implementation status legend:**
 > - [x] Implemented
@@ -884,8 +884,11 @@ deduplication of VS Code Local sessions against their exports.
 
 **Distribution:**
 
+- [x] Publish 0.5.1 to GitHub Releases, PyPI, npm (Pi), and the Official MCP
+  Registry. Verify the current version and clean installs from the Vardoger
+  marketplaces for Claude Code, Codex, and Copilot CLI.
 - [x] Publish 0.5.0 to the Official MCP Registry and verify it is active and
-  marked latest (2026-12-21).
+  marked latest at release (2026-12-21).
 - [x] Refresh Copilot PR #56 and McpMux PR #461 for 0.5.0. The Copilot
   branch is updated, and the upstream archive blocks PR edits and merge.
 - [ ] Update the Docker MCP host list and McpMux auth instructions.
@@ -896,9 +899,10 @@ deduplication of VS Code Local sessions against their exports.
   archived, so it cannot merge).
 - [x] Open a McpMux update PR
   ([mcpmux/mcp-servers#461](https://github.com/mcpmux/mcp-servers/pull/461)).
-- [ ] Re-pin the Claude community catalog entry to 0.5.0.
-- [ ] Submit the validated 0.5.0 Codex package through Skills only
-  (`requires_local_executor: true`).
+- [ ] Re-pin the Claude community catalog entry to the current release after
+  Anthropic reviews the existing update request.
+- OpenAI directory publication is on hold after the Personal portal rejected
+  the 0.5.1 skills-only ZIP. The Vardoger repository marketplace carries 0.5.1.
 - [ ] Follow up with Grok Build support on the missing Marketplace listing.
 - [x] Add repository topics (14, 2026-12-21).
 - [ ] Add a first-party skills.sh listing.
