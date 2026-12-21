@@ -6,6 +6,10 @@ OpenClaw reads skills from:
   ~/.openclaw/skills/<name>/SKILL.md   (global / user-level)
   <project>/skills/<name>/SKILL.md     (project-level)
 
+Project scope only takes effect when ``<project>`` is the OpenClaw agent
+workspace (default ``~/.openclaw/workspace``); OpenClaw ignores ``skills/``
+directories in other folders.
+
 vardoger owns the vardoger-personalization skill directory entirely and
 overwrites SKILL.md on each run.
 """

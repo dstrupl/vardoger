@@ -284,6 +284,7 @@ class OpenClawGatewayHistoryMetadata(BaseModel, extra="ignore"):
     id: str = ""
     seq: int | None = None
     kind: str = ""
+    truncated: bool = False
 
 
 class OpenClawGatewayMessage(BaseModel, extra="ignore"):
@@ -303,6 +304,25 @@ class OpenClawGatewayHistoryResult(BaseModel, extra="ignore"):
     messages: list[OpenClawGatewayMessage] = []
     hasMore: bool = False
     nextOffset: int | None = None
+    sessionId: str = ""
+
+
+class OpenClawGatewayMessageGetParams(BaseModel):
+    """Read-only ``chat.message.get`` parameters used to recover truncated rows."""
+
+    sessionKey: str
+    agentId: str | None = None
+    sessionId: str | None = None
+    messageId: str
+    maxChars: int
+
+
+class OpenClawGatewayMessageGetResult(BaseModel, extra="ignore"):
+    """Response from ``chat.message.get``; ``message`` is absent unless ``ok``."""
+
+    ok: bool = False
+    message: OpenClawGatewayMessage | None = None
+    unavailableReason: str = ""
 
 
 class CopilotEntryData(BaseModel, extra="ignore"):
