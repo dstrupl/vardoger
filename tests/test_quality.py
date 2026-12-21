@@ -210,10 +210,11 @@ def test_read_conversations_for_routes_to_new_adapters(monkeypatch):
     monkeypatch.setattr("vardoger.history.copilot.read_copilot_history", _make("copilot"))
     monkeypatch.setattr("vardoger.history.windsurf.read_windsurf_history", _make("windsurf"))
     monkeypatch.setattr("vardoger.history.cline.read_cline_history", _make("cline"))
+    monkeypatch.setattr("vardoger.history.pi.read_pi_history", _make("pi"))
 
-    for platform in ("copilot", "windsurf", "cline"):
+    for platform in ("copilot", "windsurf", "cline", "pi"):
         assert _read_conversations_for(platform) == []
-    assert called == ["copilot", "windsurf", "cline"]
+    assert called == ["copilot", "windsurf", "cline", "pi"]
 
 
 def test_compare_never_personalized_for_each_platform():

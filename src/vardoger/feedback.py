@@ -39,6 +39,7 @@ _PLATFORM_STATE_KEY = {
     "windsurf": "windsurf",
     "cline": "cline",
     "devin": "devin",
+    "pi": "pi",
 }
 
 _BULLET_RE = re.compile(r"^\s*[-*]\s+(?P<text>.+?)\s*$")
@@ -93,6 +94,12 @@ def _devin_reader(scope: str, project_path: Path | None) -> str | None:
     return read_devin_rules(scope=scope, project_path=project_path)
 
 
+def _pi_reader(scope: str, project_path: Path | None) -> str | None:
+    from vardoger.writers.pi import read_pi_rules
+
+    return read_pi_rules(scope=scope, project_path=project_path)
+
+
 _READ_RULES_DISPATCH = {
     "cursor": _cursor_reader,
     "claude-code": _claude_code_reader,
@@ -102,6 +109,7 @@ _READ_RULES_DISPATCH = {
     "windsurf": _windsurf_reader,
     "cline": _cline_reader,
     "devin": _devin_reader,
+    "pi": _pi_reader,
 }
 
 

@@ -285,6 +285,7 @@ def test_vardoger_write_refuses_non_project_path(
         ("copilot", "project", "scope=global"),
         ("windsurf", "project", "scope=global"),
         ("cline", "project", "scope=global"),
+        ("pi", "project", "scope=global"),
     ],
 )
 def test_vardoger_write_refuses_non_project_path_for_every_platform(
@@ -667,6 +668,17 @@ def test_vardoger_write_cline_supports_project_scope(
     assert "wrote personalization" in result
     assert (project_cwd / ".cline" / "rules" / "vardoger.md").is_file()
     assert not (project_cwd / ".clinerules").exists()
+
+
+def test_vardoger_write_pi_defaults_to_global_scope(fake_home: Path, bare_cwd: Path) -> None:
+    """Omitted scope writes pi's agent-directory context file, never the cwd."""
+    result = mcp_server.vardoger_write("# Personalization\n\n- be brief\n", platform="pi")
+
+    assert "wrote personalization" in result
+    assert list(bare_cwd.iterdir()) == []
+    agents = fake_home / ".pi" / "agent" / "AGENTS.md"
+    assert "- be brief" in agents.read_text(encoding="utf-8")
+    assert CheckpointStore().get_generation("pi") is not None
 
 
 def test_vardoger_feedback_records_against_correct_state_key(fake_home: Path) -> None:

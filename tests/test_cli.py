@@ -256,6 +256,48 @@ def test_setup_devin_prepares_supported_surfaces(
     assert "devin --export" in capsys.readouterr().out
 
 
+def test_setup_pi_installs_skill_and_prompt_and_prints_mcp_command(
+    fake_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import sys
+
+    from vardoger.prompts import pi_vardoger_command
+
+    main(["setup", "pi"])
+
+    agent_dir = fake_home / ".pi" / "agent"
+    skill = agent_dir / "skills" / "vardoger-analyze" / "SKILL.md"
+    assert skill.read_text(encoding="utf-8") == _render_skill("pi")
+    assert (agent_dir / "prompts" / "vardoger.md").read_text(encoding="utf-8") == (
+        pi_vardoger_command()
+    )
+    # Setup must not create a context file that could shadow CLAUDE.md, nor
+    # touch pi's own MCP configuration.
+    assert sorted(p.name for p in agent_dir.iterdir()) == ["prompts", "skills"]
+    out = capsys.readouterr().out
+    assert (
+        f"pi mcp add vardoger --env VARDOGER_MCP_PLATFORM=pi -- {sys.executable} "
+        "-m vardoger.mcp_server"
+    ) in out
+
+
+def test_setup_pi_honors_agent_dir_override(
+    fake_home: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    agent_dir = tmp_path / "custom-agent"
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(agent_dir))
+
+    main(["setup", "pi"])
+    capsys.readouterr()
+
+    assert (agent_dir / "skills" / "vardoger-analyze" / "SKILL.md").is_file()
+    assert (agent_dir / "prompts" / "vardoger.md").is_file()
+    assert not (fake_home / ".pi").exists()
+
+
 @pytest.mark.parametrize(
     ("platform", "skill_path_parts"),
     [
@@ -268,6 +310,7 @@ def test_setup_devin_prepares_supported_surfaces(
         ("windsurf", (".config", "devin", "skills", "analyze", "SKILL.md")),
         ("cline", (".cline", "skills", "vardoger-analyze", "SKILL.md")),
         ("devin", (".config", "devin", "skills", "analyze", "SKILL.md")),
+        ("pi", (".pi", "agent", "skills", "vardoger-analyze", "SKILL.md")),
     ],
 )
 def test_setup_skill_has_valid_frontmatter(
@@ -287,7 +330,7 @@ def test_setup_skill_has_valid_frontmatter(
     closing_idx = lines.index("---", 1)
     frontmatter = "\n".join(lines[1:closing_idx])
 
-    expected_skill_name = "vardoger-analyze" if platform == "cline" else "analyze"
+    expected_skill_name = "vardoger-analyze" if platform in {"cline", "pi"} else "analyze"
     assert f"name: {expected_skill_name}" in frontmatter
     assert "description:" in frontmatter
     assert "personalize" in frontmatter
@@ -334,9 +377,10 @@ def test_status_default_covers_all_platforms(
         "windsurf",
         "cline",
         "devin",
+        "pi",
     ):
         assert platform in out
-    assert out.count("never generated") >= 8
+    assert out.count("never generated") >= 9
 
 
 def test_status_single_platform_json(fake_home: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -514,6 +558,43 @@ def test_analyze_writes_global_cline_personalization_by_default(
 
     rules = fake_home / "Documents" / "Cline" / "Rules" / "vardoger.md"
     assert rules.is_file()
+
+
+def test_analyze_writes_global_pi_personalization_by_default(
+    fake_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    make_conversations,
+) -> None:
+    monkeypatch.setattr(
+        "vardoger.history.pi.read_pi_history",
+        lambda **_: make_conversations(),
+    )
+
+    main(["analyze", "--platform", "pi", "--full"])
+
+    agents = fake_home / ".pi" / "agent" / "AGENTS.md"
+    assert agents.read_text(encoding="utf-8").startswith("<!-- vardoger:pi:start -->")
+
+
+def test_pi_checkpoint_resolves_session_files(
+    fake_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vardoger.history.pi import read_pi_history
+
+    sessions = tmp_path / "pi-sessions"
+    monkeypatch.setenv("PI_CODING_AGENT_SESSION_DIR", str(sessions))
+    session = sessions / "--work--" / "2024-12-03T14-00-00-000Z_s1.jsonl"
+    session.parent.mkdir(parents=True)
+    session.write_text(
+        '{"type":"session","version":3,"id":"s1","cwd":"/work"}\n'
+        '{"type":"message","id":"a1","message":{"role":"user","content":"hi"}}\n',
+        encoding="utf-8",
+    )
+    store = CheckpointStore()
+
+    _save_checkpoint(store, read_pi_history(), "pi")
+
+    assert store.get_checkpoint("pi", "--work--/2024-12-03T14-00-00-000Z_s1.jsonl") is not None
 
 
 def test_analyze_no_conversations(
@@ -834,6 +915,7 @@ def test_compare_all_json_lists_every_platform(
         "windsurf",
         "cline",
         "devin",
+        "pi",
     }
 
 

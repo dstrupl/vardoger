@@ -4,8 +4,8 @@
 
 Exposes vardoger's analysis pipeline as MCP tools that operate on any
 supported platform (Cursor, Claude Code, Codex, OpenClaw, Copilot CLI,
-Windsurf, Cline, or Devin). Each tool takes an optional ``platform`` argument; if
-omitted, the server resolves the default platform in this order:
+Windsurf, Cline, Devin, or Pi). Each tool takes an optional ``platform``
+argument; if omitted, the server resolves the default platform in this order:
 
 1. the ``VARDOGER_MCP_PLATFORM`` environment variable, or
 2. ``"cursor"`` (preserved for backwards compatibility with clients
@@ -70,6 +70,7 @@ PLATFORM_CHOICES: tuple[str, ...] = (
     "windsurf",
     "cline",
     "devin",
+    "pi",
 )
 
 PLATFORM_LABELS: dict[str, str] = {
@@ -81,6 +82,7 @@ PLATFORM_LABELS: dict[str, str] = {
     "windsurf": WINDSURF_LEGACY_LABEL,
     "cline": "Cline",
     "devin": "Devin Local",
+    "pi": "Pi",
 }
 
 # ``CheckpointStore`` keys its platform dicts on the underscore variant so
@@ -96,6 +98,7 @@ _STATE_KEY: dict[str, str] = {
     "windsurf": "windsurf",
     "cline": "cline",
     "devin": "devin",
+    "pi": "pi",
 }
 
 _DEFAULT_SCOPE: dict[str, str] = {
@@ -107,6 +110,7 @@ _DEFAULT_SCOPE: dict[str, str] = {
     "windsurf": "global",
     "cline": "global",
     "devin": "global",
+    "pi": "global",
 }
 
 _DEFAULT_PLATFORM_ENV = "VARDOGER_MCP_PLATFORM"
@@ -168,6 +172,7 @@ _HISTORY_READER_QUALNAMES: dict[str, str] = {
     "windsurf": "vardoger.history.windsurf:read_windsurf_history",
     "cline": "vardoger.history.cline:read_cline_history",
     "devin": "vardoger.history.devin:read_devin_history",
+    "pi": "vardoger.history.pi:read_pi_history",
 }
 
 
@@ -192,7 +197,7 @@ _CLEARER_QUALNAMES: dict[str, str] = _qualnames("clear", "rules")
 # Cursor's writer predates the shared ``scope`` argument and doesn't accept
 # it; these platforms need the scope keyword forwarded.
 _WRITERS_TAKING_SCOPE: frozenset[str] = frozenset(
-    {"claude-code", "codex", "openclaw", "copilot", "windsurf", "cline", "devin"}
+    {"claude-code", "codex", "openclaw", "copilot", "windsurf", "cline", "devin", "pi"}
 )
 
 
@@ -569,6 +574,10 @@ _NOT_A_PROJECT_HINTS: dict[str, str] = {
         "Pass project_path=<workspace root>, or use scope=global to write "
         "into ~/.config/devin/AGENTS.md."
     ),
+    "pi": (
+        "Pass project_path=<workspace root>, or use scope=global to write "
+        "into ~/.pi/agent/AGENTS.md (or $PI_CODING_AGENT_DIR when set)."
+    ),
 }
 
 
@@ -589,7 +598,7 @@ def vardoger_status(platform: str = "") -> str:
 
     Args:
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default (env var
+            windsurf, cline, devin, pi. Empty uses the server default (env var
             ``VARDOGER_MCP_PLATFORM`` or ``cursor``).
 
     Returns:
@@ -615,7 +624,7 @@ def vardoger_personalize(platform: str = "") -> str:
 
     Args:
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default (env var
+            windsurf, cline, devin, pi. Empty uses the server default (env var
             ``VARDOGER_MCP_PLATFORM`` or ``cursor``).
 
     Returns:
@@ -659,7 +668,7 @@ def vardoger_prepare(batch: int = 0, platform: str = "") -> str:
     Args:
         batch: Batch number (1-based). 0 or omitted returns metadata only.
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default.
+            windsurf, cline, devin, pi. Empty uses the server default.
 
     Returns:
         JSON metadata for ``batch=0``, otherwise the summarize prompt
@@ -708,7 +717,7 @@ def vardoger_synthesize_prompt(platform: str = "") -> str:
 
     Args:
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default.
+            windsurf, cline, devin, pi. Empty uses the server default.
 
     Returns:
         The synthesis prompt text (optionally prefixed with feedback
@@ -764,7 +773,7 @@ def vardoger_write(
         content: The personalization markdown to write (with optional YAML
             frontmatter).
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default.
+            windsurf, cline, devin, pi. Empty uses the server default.
         scope: "global" or "project". Empty selects the platform's default
             (global for every platform). Ignored for Cursor.
         project_path: Optional project directory. For Cursor, leaving this
@@ -845,7 +854,7 @@ def vardoger_preview(
     Args:
         content: The proposed personalization (with optional YAML frontmatter).
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default.
+            windsurf, cline, devin, pi. Empty uses the server default.
         scope: "global" or "project". Empty selects the platform's default.
         project_path: Optional project directory. Empty uses the current
             working directory.
@@ -905,7 +914,7 @@ def vardoger_feedback(
     Args:
         kind: "accept" or "reject".
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default.
+            windsurf, cline, devin, pi. Empty uses the server default.
         reason: Optional free-text reason recorded on the feedback event.
         scope: "global" or "project". Empty selects the platform's default.
         project_path: Optional project directory. Empty uses the current
@@ -1091,7 +1100,7 @@ def vardoger_compare(window_days: int = 0, platform: str = "") -> str:
         window_days: Optional symmetric window in days around the cutoff.
             Use 0 (default) to include all history.
         platform: One of cursor, claude-code, codex, openclaw, copilot,
-            windsurf, cline, devin. Empty uses the server default.
+            windsurf, cline, devin, pi. Empty uses the server default.
 
     Returns:
         ``QualityComparison.model_dump_json()`` — a JSON object with

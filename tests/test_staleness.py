@@ -260,10 +260,11 @@ def test_discover_files_dispatches_for_new_platforms(monkeypatch):
         "vardoger.history.cline.discover_cline_files",
         make_discover("cline"),
     )
+    monkeypatch.setattr("vardoger.history.pi.discover_pi_files", make_discover("pi"))
 
-    for platform in ("copilot", "windsurf", "cline"):
+    for platform in ("copilot", "windsurf", "cline", "pi"):
         assert _discover_files(platform) == []
-    assert called == {"copilot": True, "windsurf": True, "cline": True}
+    assert called == {"copilot": True, "windsurf": True, "cline": True, "pi": True}
 
 
 def test_copilot_staleness_discovers_current_nested_event_log(tmp_path, monkeypatch):

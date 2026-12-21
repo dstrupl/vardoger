@@ -1,0 +1,33 @@
+{
+  "name": "vardoger-pi",
+  "version": "0.4.1",
+  "description": "Personalizes Pi from your local conversation history using the active host model.",
+  "keywords": [
+    "pi-package",
+    "personalization",
+    "skills",
+    "local-first"
+  ],
+  "homepage": "https://github.com/dstrupl/vardoger",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dstrupl/vardoger.git",
+    "directory": "plugins/pi"
+  },
+  "bugs": "https://github.com/dstrupl/vardoger/issues",
+  "license": "Apache-2.0",
+  "author": "David Strupl",
+  "files": [
+    "skills",
+    "prompts",
+    "README.md"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "prompts": [
+      "./prompts/*.md"
+    ]
+  }
+}

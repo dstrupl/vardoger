@@ -263,6 +263,16 @@ def test_host_wrappers_are_removed_from_user_turns(tmp_path: Path) -> None:
     ]
 
 
+def test_vardoger_prompt_template_expansion_is_filtered() -> None:
+    """The /vardoger template must start with the prefix the reader drops."""
+    from vardoger.history.pi import HOST_INJECTED_PREFIXES
+    from vardoger.prompts import pi_vardoger_command
+
+    body = pi_vardoger_command().split("---", 2)[2].lstrip()
+
+    assert body.startswith(HOST_INJECTED_PREFIXES)
+
+
 def test_timestamp_falls_back_to_entry_time(tmp_path: Path) -> None:
     sessions = tmp_path / "sessions"
     _write_session(
