@@ -22,10 +22,10 @@ therefore kept for backward compatibility and routed as follows:
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
 
 from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
+from vardoger.writers._fenced import VARDOGER_SECTION
 from vardoger.writers._projects import ensure_project
 from vardoger.writers.devin import (
     PROJECT_FRONTMATTER,
@@ -35,14 +35,6 @@ from vardoger.writers.devin import (
 )
 
 logger = logging.getLogger(__name__)
-
-START_MARKER = "<!-- vardoger:start -->"
-END_MARKER = "<!-- vardoger:end -->"
-
-_SECTION_RE = re.compile(
-    re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
-    re.DOTALL,
-)
 
 
 def write_windsurf_rules(
@@ -139,25 +131,11 @@ def _project_rules_path(project_path: Path | None) -> Path:
 
 
 def _read_legacy_global_section(path: Path) -> str | None:
-    if not path.is_file():
-        return None
-    match = _SECTION_RE.search(path.read_text(encoding="utf-8"))
-    if match is None:
-        return None
-    section = match.group(0)
-    return section[len(START_MARKER) : -len(END_MARKER)].strip("\n")
+    return VARDOGER_SECTION.read(path)
 
 
 def _clear_legacy_global_section(path: Path) -> bool:
-    if not path.is_file():
+    if not VARDOGER_SECTION.remove(path):
         return False
-    existing = path.read_text(encoding="utf-8")
-    if not _SECTION_RE.search(existing):
-        return False
-    updated = _SECTION_RE.sub("", existing).strip()
-    if updated:
-        path.write_text(updated + "\n", encoding="utf-8")
-    else:
-        path.unlink()
     logger.info("Removed obsolete Windsurf vardoger section from %s", path)
     return True

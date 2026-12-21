@@ -21,20 +21,12 @@ picks the project target as follows:
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
 
+from vardoger.writers._fenced import VARDOGER_SECTION
 from vardoger.writers._projects import ensure_project
 
 logger = logging.getLogger(__name__)
-
-START_MARKER = "<!-- vardoger:start -->"
-END_MARKER = "<!-- vardoger:end -->"
-
-_SECTION_RE = re.compile(
-    re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
-    re.DOTALL,
-)
 
 
 def cline_global_rules_dir() -> Path:
@@ -64,17 +56,7 @@ def write_cline_rules(
         logger.info("Wrote Cline %s rules to %s (dedicated file)", scope, output_path)
         return output_path
 
-    section = _wrap(content)
-    if output_path.is_file():
-        existing = output_path.read_text(encoding="utf-8")
-        if _SECTION_RE.search(existing):
-            updated = _SECTION_RE.sub(section, existing)
-        else:
-            updated = existing.rstrip() + "\n\n" + section + "\n"
-    else:
-        updated = section + "\n"
-
-    output_path.write_text(updated, encoding="utf-8")
+    VARDOGER_SECTION.upsert(output_path, content)
     logger.info("Wrote Cline rules to %s (fenced section)", output_path)
     return output_path
 
@@ -91,13 +73,7 @@ def read_cline_rules(
     if dedicated:
         return output_path.read_text(encoding="utf-8")
 
-    existing = output_path.read_text(encoding="utf-8")
-    match = _SECTION_RE.search(existing)
-    if match is None:
-        return None
-    section = match.group(0)
-    inner = section[len(START_MARKER) : -len(END_MARKER)]
-    return inner.strip("\n")
+    return VARDOGER_SECTION.read(output_path)
 
 
 def clear_cline_rules(
@@ -114,20 +90,10 @@ def clear_cline_rules(
         logger.info("Removed Cline %s vardoger.md at %s", scope, output_path)
         return True
 
-    existing = output_path.read_text(encoding="utf-8")
-    if not _SECTION_RE.search(existing):
+    if not VARDOGER_SECTION.remove(output_path):
         return False
-    updated = _SECTION_RE.sub("", existing).strip()
-    if updated:
-        output_path.write_text(updated + "\n", encoding="utf-8")
-    else:
-        output_path.unlink()
     logger.info("Removed Cline vardoger section from %s", output_path)
     return True
-
-
-def _wrap(content: str) -> str:
-    return f"{START_MARKER}\n{content}\n{END_MARKER}"
 
 
 def _resolve_project_target(project_path: Path | None) -> tuple[Path, bool]:
