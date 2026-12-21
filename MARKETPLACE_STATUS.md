@@ -26,6 +26,43 @@ Whether each integration still works against the current host product is
 tracked separately in [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md); this
 page records publication and listing state only.
 
+2026-12-21 (after the 0.4.1 release): distribution follow-ups.
+
+1. **0.4.1 is live on PyPI and the Official MCP Registry.**
+   [PR #45](https://github.com/dstrupl/vardoger/pull/45) was rebase merged;
+   annotated tag `v0.4.1` peels to
+   `f4d46e1ed2ce2bc5c1f31e9ccf357332d2e0e4e4`, and the
+   [GitHub release](https://github.com/dstrupl/vardoger/releases/tag/v0.4.1)
+   triggered trusted publishing (run `50773489013`). `mcp-publisher publish`
+   then registered `io.github.dstrupl/vardoger@0.4.1`, which the registry
+   reports as `active` with `isLatest=true` (0.3.1, 0.3.2 and 0.4.0 remain
+   active with `isLatest=false`).
+2. **Copilot PR #56 now carries 0.4.1.** The single “Add Vardoger plugin”
+   commit was amended to version 0.4.1 and pushed with a lease; head
+   `bf1bd897f633`. Upstream `main` had not moved (`b0216db`). The entry matches
+   `plugins/copilot/marketplace-entry.json`; GitHub reports it mergeable and
+   blocked only on required review.
+3. **docker/mcp-registry is archived.** The PR #2949 branch was rebased and
+   re-pinned to `f4d46e1` (head `19e6d232`); the registry's own
+   `cmd/validate` passed all 11 checks and `cmd/build` built
+   `vardoger-0.4.1` with 9 tools. However, the upstream repository became
+   read-only (archived) after 2026-12-16, so the PR description could not be
+   edited and the PR cannot merge while it stays archived. The tracked
+   `plugins/docker-mcp/server.yaml` now matches the pushed pin.
+4. **McpMux update PR opened.**
+   [mcpmux/mcp-servers#461](https://github.com/mcpmux/mcp-servers/pull/461)
+   refreshes the description and adds the Devin Local option (head
+   `02309b9`); upstream `validate`, `check-conflicts`, `npm test` (63 tests)
+   and `check-provenance` pass locally. The result equals the tracked
+   `plugins/mcpmux/vardoger.json` as of 0.4.1.
+5. **Repository discovery.** The GitHub description was corrected and 14
+   topics were added. Legacy `cline/mcp-marketplace#1394` was closed as
+   superseded by `cline/marketplace#143`.
+6. **Still owner-only:** the Claude community catalog re-pin, the Codex
+   Skills-only submission, the Grok Build support follow-up, and an optional
+   first-party skills.sh listing (see
+   [`MANUAL_SUBMISSION_RUNBOOK.md`](./MANUAL_SUBMISSION_RUNBOOK.md)).
+
 2026-12-21: Full publication audit after another idle quarter. No upstream
 reviewer has acted on any open submission since 2026-09-27.
 
@@ -552,27 +589,27 @@ history, surface details, and "last checked" context.
 
 | Marketplace | Plugin root | Status | Submitted | Live on | Link |
 | --- | --- | --- | --- | --- | --- |
-| [**PyPI**](#pypi) | (repo root) | Live (0.4.0) | 2026-04-20 | 2026-09-27 (current release) | [pypi.org/project/vardoger](https://pypi.org/project/vardoger/) |
+| [**PyPI**](#pypi) | (repo root) | Live (0.4.1) | 2026-04-20 | 2026-12-21 (current release) | [pypi.org/project/vardoger](https://pypi.org/project/vardoger/) |
 | [**Grok Build (formerly Cursor) Plugin Registry**](#cursor-plugin-registry) | `plugins/cursor/` | Submitted — recovery unanswered ~3 months; support follow-up due | 2026-04-20 (orig); 2026-05-16; 2026-09-27 (current recovery) | Formerly live by 2026-07-09; missing since 2026-09-27 | [public route](https://cursor.com/marketplace/vardoger) |
-| [**Claude Code — community catalog**](#claude-code--community-catalog) | `plugins/claude-code/` | Live — stale pin (0.3.2); update after 0.4.1 | 2026-04-20 (orig); 2026-05-16 (re-submit) | Re-add verified 2026-07-09 | [catalog](https://github.com/anthropics/claude-plugins-community/blob/main/.claude-plugin/marketplace.json) |
+| [**Claude Code — community catalog**](#claude-code--community-catalog) | `plugins/claude-code/` | Live — stale pin (0.3.2); owner re-pin to 0.4.1 due | 2026-04-20 (orig); 2026-05-16 (re-submit) | Re-add verified 2026-07-09 | [catalog](https://github.com/anthropics/claude-plugins-community/blob/main/.claude-plugin/marketplace.json) |
 | [**Claude Code — curated directory**](#claude-code--curated-directory) | `plugins/claude-code/` | Not started (watch-only) | — | — | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) |
-| [**Claude Code — custom**](#claude-code--custom) | `plugins/claude-code/` | Live (self-served; 0.4.0 on main) | 2026-04-27 | 2026-04-27 | `/plugin marketplace add dstrupl/vardoger` |
+| [**Claude Code — custom**](#claude-code--custom) | `plugins/claude-code/` | Live (self-served; 0.4.1 on main) | 2026-04-27 | 2026-04-27 | `/plugin marketplace add dstrupl/vardoger` |
 | [**Codex — custom**](#codex--custom) | `.agents/plugins/` + `plugins/codex/` | Live (self-served) | 2026-07-09 | 2026-07-09 | `codex plugin marketplace add …` |
-| [**Codex — official directory**](#codex--official-directory) | `plugins/codex/` | Blocker may be lifted — manifest ready (0.4.1); owner retry pending | — | — | [submission package](plugins/codex/submission/README.md) |
+| [**Codex — official directory**](#codex--official-directory) | `plugins/codex/` | Blocker may be lifted — 0.4.1 manifest released; owner Skills-only submission pending | — | — | [submission package](plugins/codex/submission/README.md) |
 | [**GitHub Copilot CLI — custom**](#github-copilot-cli--custom) | `plugins/copilot/` | Live (self-served) | 2026-04-20 | 2026-04-20 | `copilot plugin marketplace add …` |
 | [**GitHub Copilot CLI — `awesome-copilot`**](#github-copilot-cli--awesome-copilot) | `plugins/copilot/` | Live | 2026-04-21 | 2026-04-28 | [PR #1461](https://github.com/github/awesome-copilot/pull/1461) |
-| [**GitHub Copilot CLI — default marketplace**](#github-copilot-cli--default-marketplace) | `plugins/copilot/` | Ready for review — mergeable (rebased 2026-12-21); bump entry to 0.4.1 after release | 2026-07-09 | — | [PR #56](https://github.com/github/copilot-plugins/pull/56) |
+| [**GitHub Copilot CLI — default marketplace**](#github-copilot-cli--default-marketplace) | `plugins/copilot/` | Ready for review — mergeable; entry bumped to 0.4.1 (2026-12-21) | 2026-07-09 | — | [PR #56](https://github.com/github/copilot-plugins/pull/56) |
 | [**Devin Local / legacy Windsurf**](#windsurf-mcp-store) | `plugins/devin/` + `plugins/windsurf/` | Direct integration released; Cascade removed, `windsurf` target routed to `devin` in 0.4.1; live Devin acceptance account-gated | — | — | [Devin guide](plugins/devin/README.md) / [legacy guide](plugins/windsurf/README.md) |
-| [**Official MCP Registry**](#official-mcp-registry) | `plugins/mcp-registry/` | Live (0.4.0 latest) | 2026-04-24 | 2026-09-27 (current release) | [registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10) |
-| [**McpMux community registry**](#mcpmux-community-registry) | `plugins/mcpmux/` | Live — tracked copy newer; update PR planned | 2026-04-22 | 2026-04-24 | [PR #113](https://github.com/mcpmux/mcp-servers/pull/113) |
-| [**Docker MCP Registry**](#docker-mcp-registry) | `plugins/docker-mcp/` | Submitted — refreshed to 0.4.0; waiting | 2026-04-24 | — | [PR #2949](https://github.com/docker/mcp-registry/pull/2949) |
-| [**Cline legacy MCP queue**](#cline-mcp-marketplace) | `plugins/cline/` | Superseded — to be closed by owner | 2026-04-20 | — | [issue #1394](https://github.com/cline/mcp-marketplace/issues/1394) |
+| [**Official MCP Registry**](#official-mcp-registry) | `plugins/mcp-registry/` | Live (0.4.1 latest) | 2026-04-24 | 2026-12-21 (current release) | [registry feed](https://registry.modelcontextprotocol.io/v0.1/servers?search=vardoger&limit=10) |
+| [**McpMux community registry**](#mcpmux-community-registry) | `plugins/mcpmux/` | Live — update PR #461 open | 2026-04-22 | 2026-04-24 | [PR #113](https://github.com/mcpmux/mcp-servers/pull/113) / [PR #461](https://github.com/mcpmux/mcp-servers/pull/461) |
+| [**Docker MCP Registry**](#docker-mcp-registry) | `plugins/docker-mcp/` | Blocked — upstream repo archived; PR refreshed to 0.4.1 | 2026-04-24 | — | [PR #2949](https://github.com/docker/mcp-registry/pull/2949) |
+| [**Cline legacy MCP queue**](#cline-mcp-marketplace) | `plugins/cline/` | Closed as superseded (2026-12-21) | 2026-04-20 | — | [issue #1394](https://github.com/cline/mcp-marketplace/issues/1394) |
 | [**Cline current marketplace**](#cline-mcp-marketplace) | `plugins/cline/` | Submitted — upstream dormant; no further investment | 2026-09-27 | — | [PR #143](https://github.com/cline/marketplace/pull/143) |
 | [**OpenClaw ClawHub**](#openclaw-clawhub) | `plugins/openclaw/skills/analyze/` | Frozen at 0.3.2 (clean scan, MIT-0); direct install supported | 2026-04-22 | Freeze decision 2026-09-27 | [public listing](https://clawhub.ai/dstrupl/vardoger-analyze) |
 | [**claudemarketplaces.com / CrossAI Tools**](#claudemarketplacescom) | `.claude-plugin/marketplace.json` | Unavailable (redirect + 404) | 2026-04-27 (manifest); 2026-05-16 (/feedback) | — | [crossaitools.com](https://crossaitools.com) |
 | [**skills.sh — first-party listing**](#skillssh--first-party-listing) | (repository skills) | Not started (planned) | — | — | `npx skills add dstrupl/vardoger` |
-| [**GitHub repository topics**](#github-repository-topics) | (repo settings) | Not started (planned) | — | — | [repository](https://github.com/dstrupl/vardoger) |
-| [**pi package gallery**](#pi-package-gallery) | — (pending pi support) | Not started (planned) | — | — | [pi.dev/packages](https://pi.dev/packages) |
+| [**GitHub repository topics**](#github-repository-topics) | (repo settings) | Done (14 topics, 2026-12-21) | — | — | [repository](https://github.com/dstrupl/vardoger) |
+| [**pi package gallery**](#pi-package-gallery) | `plugins/pi/` | Not started — package skeleton on `main`; publish after 0.5.0 | — | — | [pi.dev/packages](https://pi.dev/packages) |
 | [**OpenCode community catalogs**](#opencode-community-catalogs) | — (pending OpenCode support) | Not started (planned) | — | — | — |
 | [**Google Antigravity Marketplace**](#google-antigravity-marketplace) | — (pending Antigravity support) | Not started (planned) | — | — | — |
 | [**JetBrains Junie extensions**](#jetbrains-junie-extensions) | — (pending Junie support) | Not started (planned) | — | — | [junie-extensions](https://github.com/JetBrains/junie-extensions) |
@@ -584,8 +621,8 @@ history, surface details, and "last checked" context.
 - **Surface:** `pipx install vardoger`
 - **Plugin root:** repo root
 
-Current version `0.4.0` (re-verified 2026-12-21; a 0.4.1 patch release is
-planned for the certifi and PyJWT security bumps and host fixes). Releases:
+Current version `0.4.1` (published 2026-12-21 by trusted publishing run
+`50773489013`). Releases:
 [v0.1.0](https://github.com/dstrupl/vardoger/releases/tag/v0.1.0) ·
 [v0.2.0](https://github.com/dstrupl/vardoger/releases/tag/v0.2.0) ·
 [v0.2.1](https://github.com/dstrupl/vardoger/releases/tag/v0.2.1) ·
@@ -593,7 +630,8 @@ planned for the certifi and PyJWT security bumps and host fixes). Releases:
 [v0.3.0](https://github.com/dstrupl/vardoger/releases/tag/v0.3.0) ·
 [v0.3.1](https://github.com/dstrupl/vardoger/releases/tag/v0.3.1) ·
 [v0.3.2](https://github.com/dstrupl/vardoger/releases/tag/v0.3.2) ·
-[v0.4.0](https://github.com/dstrupl/vardoger/releases/tag/v0.4.0).
+[v0.4.0](https://github.com/dstrupl/vardoger/releases/tag/v0.4.0) ·
+[v0.4.1](https://github.com/dstrupl/vardoger/releases/tag/v0.4.1).
 Listing at [pypi.org/project/vardoger](https://pypi.org/project/vardoger/).
 
 <a id="cursor-plugin-registry"></a>
@@ -1070,7 +1108,10 @@ path.
 - **Surface:** [`github/copilot-plugins`](https://github.com/github/copilot-plugins)
 - **Plugin root:** `plugins/copilot/`
 
-**Current status (verified 2026-12-21): rebased 2026-12-21; awaiting review.**
+**Current status (verified 2026-12-21): entry bumped to 0.4.1; awaiting
+review.** After the 0.4.1 release the single commit was amended to version
+0.4.1 and pushed with a lease (head `bf1bd897f6336d34571151461741645983eada93`;
+upstream `main` unchanged at `b0216db`). Earlier the same day:
 Upstream merged #106 (Dataverse) on 2026-10-14, which left #56 conflicting.
 The branch was rebased with `--force-with-lease` onto upstream `main`
 `b0216dbc8f6f7ac1cfce85e925dfa5d5e423876a` (the #106 merge); head
@@ -1150,8 +1191,8 @@ live host evidence.
 - **Surface:** `mcp-publisher publish` against `registry.modelcontextprotocol.io`
 - **Plugin root:** `plugins/mcp-registry/`
 
-**Current status (verified 2026-12-21): Live; 0.4.0 active with
-`isLatest=true`.** Unchanged since the 0.4.0 publication.
+**Current status (verified 2026-12-21): Live; 0.4.1 active with
+`isLatest=true`.** Published 2026-12-21 after the 0.4.1 PyPI release.
 
 Published 2026-04-24 as `io.github.dstrupl/vardoger@0.3.1`, updated on
 2026-07-09 to `0.3.2`, and updated again on 2026-09-27 to `0.4.0` via the
@@ -1182,11 +1223,15 @@ a scratch dir and diff against the tracked file to catch any
 - **Surface:** [PR #113](https://github.com/mcpmux/mcp-servers/pull/113)
 - **Plugin root:** `plugins/mcpmux/`
 
-**Current status (verified 2026-12-21): Live, but the tracked copy is newer
-than upstream; an update PR is planned.** The entry is still served (last
-upstream change #118 on 2026-04-24). Our `plugins/mcpmux/vardoger.json` now
-differs from it with a newer description and the `devin` platform option, so
-an update PR to `mcpmux/mcp-servers` is planned.
+**Current status (verified 2026-12-21): Live; update PR
+[#461](https://github.com/mcpmux/mcp-servers/pull/461) open.** The PR
+(branch `dstrupl:update-vardoger-0.4.1`, head `02309b9`, DCO signed off)
+brings upstream in line with the 0.4.1 tracked copy: newer description and
+the `devin` / “Devin Local” option. `windsurf` keeps its label and is
+explained as a legacy target that routes to Devin. Upstream `validate`,
+`check-conflicts`, `npm test` (63 tests) and `check-provenance` pass
+locally. Platforms added after 0.4.1 (for example `pi`, `vscode`) need a
+further update after 0.5.0.
 
 [McpMux](https://mcpmux.com) is a desktop MCP gateway that proxies tools into
 Cursor, Claude Desktop, VS Code, and Windsurf through one endpoint; one merged
@@ -1214,8 +1259,20 @@ maintenance until vardoger ships a breaking MCP-tool or CLI change.
 - **Surface:** [PR #2949](https://github.com/docker/mcp-registry/pull/2949)
 - **Plugin root:** `plugins/docker-mcp/`
 
-**Current status (verified 2026-12-21): open, mergeable, and awaiting required
-review; wait.** No comments since the 2026-09-27 refresh. Upstream has 248
+**Current status (verified 2026-12-21): blocked — upstream repository
+archived.** After the 0.4.1 release the PR branch was rebased onto upstream
+`main` and re-pinned to `f4d46e1` (head `19e6d232`, author identity kept on
+the public address used by earlier commits). `cmd/validate --name vardoger`
+passed all 11 checks and `cmd/build --tools vardoger` built `vardoger-0.4.1`
+with 9 tools (both run in a `golang:1.24` container). Editing the PR
+description failed with “Repository was archived so is read-only”;
+`docker/mcp-registry` was archived after its last push on 2026-12-16, with no
+notice in its README. The prepared description update (0.4.1 refresh) was not
+applied. Watch for an announced successor catalog; the Official MCP Registry
+already reaches Docker Desktop users.
+
+Before the archive (verified earlier on 2026-12-21): no comments since the
+2026-09-27 refresh. Upstream has 248
 open PRs and has merged few since October; the last new-server merge was on
 2026-11-03. Keep this on low-frequency monitoring; the Official MCP Registry
 already reaches Docker Desktop users.
@@ -1306,8 +1363,8 @@ without #2949 merging.
 - **Plugin root:** `plugins/cline/`
 
 **Current status (verified 2026-12-21): PR #143 is open but upstream looks
-dormant, so investment stops; legacy issue #1394 should be closed as
-superseded.** Replit acquired Cline on 2026-12-16. Hosted sign-ups are closed
+dormant, so investment stops; legacy issue #1394 was closed as superseded on
+2026-12-21.** Replit acquired Cline on 2026-12-16. Hosted sign-ups are closed
 and credits/ClinePass end 2027-01-15; the open-source extension and CLI
 continue with bring-your-own keys.
 [`cline/marketplace#143`](https://github.com/cline/marketplace/pull/143) is
@@ -1558,14 +1615,21 @@ listing. Optional owner action; no host work required.
   [`dstrupl/vardoger`](https://github.com/dstrupl/vardoger)
 - **Plugin root:** —
 
-The repository has no GitHub topics, which limits topic-based discovery.
-Optional owner action.
+Done 2026-12-21: the repository description was corrected and 14 topics
+were added for topic-based discovery.
 
 ### pi package gallery
 
 - **Surface:** [pi.dev/packages](https://pi.dev/packages) (npm packages with
   the `pi-package` keyword)
-- **Plugin root:** — (pending pi support)
+- **Plugin root:** `plugins/pi/` (package skeleton, unpublished)
+
+pi support (history reader, writer, skill, `/vardoger` prompt template) is on
+`main` for 0.5.0. `plugins/pi/package.json` (`vardoger-pi`, keyword
+`pi-package`) is not published to npm yet; npm name availability is
+unchecked. pi git sources cannot install a repository subdirectory, so until
+the npm package exists the README documents `vardoger setup pi` or
+`pi install ./vardoger/plugins/pi` from a local clone.
 
 ### OpenCode community catalogs
 
@@ -1637,26 +1701,21 @@ Claude Code marketplace manifest may be reusable once Junie support exists.
 For owner-only click-through instructions and post-submission verification,
 see [`MANUAL_SUBMISSION_RUNBOOK.md`](./MANUAL_SUBMISSION_RUNBOOK.md).
 
-As of 2026-12-21:
+As of 2026-12-21 (after the 0.4.1 release and distribution follow-ups):
 
-1. Ship 0.4.1 (certifi and PyJWT security bumps plus the host fixes in
-   [`HOST_COMPATIBILITY.md`](./HOST_COMPATIBILITY.md)), then update the Official MCP Registry entry and the Claude Code
-   community catalog pin.
-2. Owner: follow up with Grok Build (formerly Cursor) support on the
+1. Owner: update the Claude Code community catalog submission so the pin
+   moves from 0.3.2 to 0.4.1.
+2. Owner: rebuild the Codex archive (`uv run python
+   scripts/build-codex-submission.py`) and submit through **Skills only**.
+3. Owner: follow up with Grok Build (formerly Cursor) support on the
    2026-09-27 recovery application; do not submit a duplicate.
-3. Codex official directory: `requires_local_executor` is now in the Codex
-   manifests and enforced by the submission builder (0.4.1). After release,
-   rebuild the archive and have the owner retry via Skills only.
-4. Owner: close legacy Cline issue #1394 as superseded by
-   `cline/marketplace#143`; leave #143 open without further investment.
-5. Open the planned McpMux update PR for the newer tracked definition.
-6. Wait on Copilot PR #56 (rebased 2026-12-21) and Docker PR #2949 without
-   reposting or pinging; after 0.4.1 is released, push a commit bumping the
-   PR #56 entry to 0.4.1.
-7. Keep ClawHub frozen and Devin live acceptance account-gated. The
-   `windsurf` → `devin` migration ships in 0.4.1.
-8. Optional owner discovery work: repository topics and a first-party skills.sh
-   listing. Host-backed planned surfaces wait on PRD Phase 8 host support.
+4. Wait on Copilot PR #56 (0.4.1) and McpMux PR #461 without pinging.
+   Docker PR #2949 is stuck while `docker/mcp-registry` is archived.
+5. Leave `cline/marketplace#143` open without further investment; ClawHub
+   stays frozen and Devin live acceptance stays account-gated.
+6. After 0.5.0: republish the MCP Registry entry, bump Copilot PR #56 and
+   McpMux with the new platforms, and publish the pi package.
+7. Optional owner discovery: a first-party skills.sh listing.
 
 ## Superseded 2026-05 pickup plan
 
