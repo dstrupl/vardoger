@@ -15,19 +15,22 @@ The 2026-09-27 attempt was blocked because the portal offered only **With
 MCP** (see [Current build evidence](#current-build-evidence)). The official
 directory now documents a **Skills only** path, including how skills that need
 local execution must declare it, so that blocker may be lifted and a retry is
-planned. Two documented requirements are not yet met by
-the checked-in manifest or `scripts/build-codex-submission.py`:
+planned. Both documented requirements are met in the checked-in 0.4.1
+manifests and `scripts/build-codex-submission.py`:
 
-- OpenAI-specific settings now belong under `extensions.com.openai` in the
-  root `plugin.json`; `.codex-plugin/plugin.json` is only a fallback.
-- Skills-only plugins that need local execution — Vardoger's skill shells out
-  to the local `vardoger` CLI — must set
-  `extensions.com.openai.requires_local_executor: true`.
+- OpenAI-specific settings live under `extensions.com.openai` in the root
+  `plugin.json`; `.codex-plugin/plugin.json` remains only as a fallback.
+- Vardoger's skill shells out to the local `vardoger` CLI, so the root
+  manifest sets `extensions.com.openai.requires_local_executor: true` and the
+  overlay sets `requires_local_executor: true`.
 
-Update the manifest and builder, rebuild the archive, and re-run the reviewer
-tests before retrying. Known 0.4.0 history-quality issues (host-injected text
-counted as user input; `CODEX_HOME` and `archived_sessions/` not read) are
-tracked in [`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#openai-codex).
+The builder fails unless both flags are `true` and the overlay's `interface`
+matches `extensions.com.openai.interface` exactly. The retry is ready pending
+the owner's portal action: after 0.4.1 is published, rebuild the archive,
+re-run the reviewer tests, and submit. The 0.4.0 history-quality issues
+(host-injected text counted as user input; `CODEX_HOME` and
+`archived_sessions/` not read) are fixed in 0.4.1; see
+[`HOST_COMPATIBILITY.md`](../../../HOST_COMPATIBILITY.md#openai-codex).
 
 ## Submission type
 
@@ -72,16 +75,17 @@ Run the repository-owned validator before creating the upload:
 The second command writes a deterministic archive under `dist/`, with the
 version derived from `pyproject.toml`. It contains exactly:
 
-- `plugin.json`, the portable Agent Plugins 1.0 manifest;
-- `.codex-plugin/plugin.json`, the OpenAI interface overlay;
+- `plugin.json`, the portable Agent Plugins 1.0 manifest with the OpenAI
+  listing under `extensions.com.openai`;
+- `.codex-plugin/plugin.json`, the compatibility overlay;
 - `skills/analyze/SKILL.md`; and
 - `assets/logo.png`.
 
-The 0.4.0 archive needs the overlay because its portable manifest leaves
-OpenAI-specific listing metadata there. Current OpenAI docs instead expect that
-metadata under `extensions.com.openai` in the root `plugin.json`, with the
-overlay as a fallback; the builder has not been updated yet (see
-[Status](#status-2026-12-21)). The builder excludes this
+Since 0.4.1 the OpenAI listing metadata lives in the root `plugin.json`, as
+current OpenAI docs expect; the overlay is kept as a fallback for hosts that
+only read it, and the builder validates that both carry the same interface and
+`requires_local_executor: true` (see [Status](#status-2026-12-21)). The 0.4.0
+archive kept that metadata only in the overlay. The builder excludes this
 `submission/` directory, repository caches, and all reviewer fixtures. The
 skill has no authentication or demo-account requirement. Reviewers need
 Python 3.11+ and `vardoger` on `PATH`; install the same released version named
@@ -118,7 +122,8 @@ for Vardoger: its MCP server is local stdio, not a public HTTPS endpoint. The
 submission was blocked on OpenAI enabling or supporting the Skills-only upload
 path for this organization. As of 2026-12-21 the official directory documents
 a Skills-only path with explicit local-execution requirements, so the blocker
-may be lifted and a retry is planned (see [Status](#status-2026-12-21)).
+may be lifted; the 0.4.1 manifests meet them and the retry is ready pending the
+owner's portal action (see [Status](#status-2026-12-21)).
 
 ## Availability
 
@@ -128,7 +133,7 @@ documentation and best-effort support through the public issue tracker.
 
 ## Initial release notes
 
-Initial submission of Vardoger 0.4.0 as a skills-only plugin. The plugin
+Initial submission of Vardoger 0.4.1 as a skills-only plugin. The plugin
 analyzes local Codex history in batches, synthesizes working preferences, and
 manages only a fenced Vardoger section in `AGENTS.md`. No account, remote
 backend, demo credentials, or additional authentication is required.
@@ -141,7 +146,8 @@ backend, demo credentials, or additional authentication is required.
 - Confirm the website, support, privacy, and terms URLs resolve from public
   `main`.
 - Confirm the root `plugin.json` carries the OpenAI settings under
-  `extensions.com.openai`, including `requires_local_executor: true`.
+  `extensions.com.openai`, including `requires_local_executor: true` (done in
+  0.4.1; the builder's `--check` enforces it).
 - Run `scripts/build-codex-submission.py --check`, build the archive, and
   inspect `unzip -l dist/vardoger-codex-submission-<version>.zip` before upload.
 - Upload the deterministic plugin ZIP and provide the production logo

@@ -28,21 +28,35 @@ repository root. It:
 - Expects the caller's host `$HOME` to be bind-mounted at `/host-home` and
   sets `HOME=/host-home` so `Path.home()` resolves against real host paths
   (`~/.cursor`, `~/.claude`, `~/.codex`, `~/.openclaw`, `~/.copilot`,
-  `~/.codeium/windsurf`, `~/.vardoger`).
+  `~/.codeium/windsurf`, `~/.config/devin`, `~/.cline`, `~/.vardoger`).
+- Does not inherit host environment variables such as `CLAUDE_CONFIG_DIR`,
+  `CODEX_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, or `CLINE_SESSION_DATA_DIR`
+  (honored since 0.4.1). If you relocated a host's data outside `$HOME`, mount
+  that directory too and pass the matching variable with its container path.
 
-### Platforms not covered by this image
+### Cline coverage
 
-- **Cline** — vardoger 0.4.0 reads only pre-v4 Cline task history under VS
-  Code's `globalStorage`, which lives at different host paths on macOS
+- **Cline 4.x (since 0.4.1):** sessions under
+  `~/.cline/data/sessions/<id>/<id>.messages.json` and pre-SDK tasks under
+  `~/.cline/data/tasks/` are read from the container once the image is built
+  from a 0.4.1 or later commit. With the default `$HOME:/host-home` mount
+  they resolve automatically; if Cline's data lives elsewhere, mount it
+  (for example `-v "$CLINE_DATA_DIR:/cline-data"`) and set
+  `CLINE_DATA_DIR=/cline-data` inside the container. The currently pinned
+  0.4.0 image does not read these paths.
+- **Not covered — legacy VS Code tasks:** pre-v4 Cline task history under VS
+  Code's `globalStorage` lives at different host paths on macOS
   (`~/Library/Application Support/Code/...`), Linux (`~/.config/Code/...`),
   and Windows (`%APPDATA%\Code\...`). vardoger's Cline adapter resolves that
   path from `sys.platform` at runtime, which inside a Linux container always
-  reports `linux`. Cline 4.x instead stores sessions in
-  `~/.cline/data/sessions/`, which 0.4.0 does not read in any install; support
-  is planned for 0.4.1 (see
-  [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#cline-4x)). Users on
-  pre-v4 Cline should install via `pipx install vardoger` instead of the
-  Docker image.
+  reports `linux`, so only Linux hosts' legacy tasks are found. Users with
+  legacy VS Code Cline history on macOS or Windows should install via
+  `pipx install vardoger` instead of the Docker image. See
+  [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#cline-4x).
+
+After 0.4.1 is released, re-pin `source.commit` in
+[`server.yaml`](./server.yaml) and update its Cline note, which still
+describes the 0.4.0 limitation.
 
 ## Before submitting (one-time prep)
 

@@ -9,19 +9,26 @@ A Claude Code plugin that analyzes your conversation history and generates perso
 
 ## Compatibility status (2026-12-21)
 
-Audited against released Vardoger 0.4.0; full findings are in
+Audited against released Vardoger 0.4.0; the fixes below ship in the upcoming
+0.4.1 patch release. Full findings are in
 [`HOST_COMPATIBILITY.md`](../../HOST_COMPATIBILITY.md#claude-code).
 
-- **Known issue (history broken in 0.4.0):** every assistant message is dropped
-  while parsing `~/.claude/projects/<slug>/*.jsonl`, so only your own turns
-  are analyzed. Current Claude Code lines carry fields the 0.4.0 parser rejects.
-  A fix is planned for 0.4.1; until then, results lack the assistant side of
-  each conversation.
-- **Known gap:** `CLAUDE_CONFIG_DIR` is not honored; Vardoger always reads and
-  writes under `~/.claude`. Since Claude Code 2.1.347, setting
-  `CLAUDE_CONFIG_DIR` also stops `~/.claude` instructions from loading, so in
-  that setup the generated rules would not be read. Support is planned for
-  0.4.1.
+- **Fixed in 0.4.1 — assistant messages:** 0.4.0 dropped every assistant
+  message while parsing `~/.claude/projects/<slug>/*.jsonl`, because current
+  Claude Code lines carry fields its parser rejected. 0.4.1 parses them again
+  (on the maintainer's data: 0 → 5,406 assistant messages). Upgrade to 0.4.1
+  and re-run the analysis with `--full` if a 0.4.0 run only saw your own
+  turns.
+- **Fixed in 0.4.1 — host-injected turns:** system reminders, task
+  notifications, slash-command plumbing, skill bodies, compaction summaries,
+  interruption notices, meta lines, and any text that embeds Vardoger's own
+  output are no longer treated as your messages (2,105 → 1,119 genuine user
+  messages on the same data).
+- **Since 0.4.1 — `CLAUDE_CONFIG_DIR`:** when set, Vardoger reads history from
+  `$CLAUDE_CONFIG_DIR/projects/` and writes user-global rules to
+  `$CLAUDE_CONFIG_DIR/rules/vardoger.md`. Since Claude Code 2.1.347, setting
+  that variable stops `~/.claude` instructions from loading, so 0.4.0's rules
+  were not read in that setup.
 - **Works:** rules in `~/.claude/rules/vardoger.md` and
   `<project>/.claude/rules/vardoger.md`, the plugin, its `SessionStart` hook,
   and the custom marketplace (`claude plugin validate --strict` passes).
@@ -93,7 +100,7 @@ Once loaded, ask Claude Code to "analyze my conversation history" or "run the va
 
 ### Where the personalization lands
 
-- **Default — user-global scope:** writes to `~/.claude/rules/vardoger.md`, which Claude Code auto-loads on every session.
+- **Default — user-global scope:** writes to `~/.claude/rules/vardoger.md` (or `$CLAUDE_CONFIG_DIR/rules/vardoger.md` when that variable is set, since 0.4.1), which Claude Code auto-loads on every session.
 - **Opt-in — project scope:** pass `project_path="<workspace root>"` (and `scope=project`) to land `<project>/.claude/rules/vardoger.md`. vardoger refuses to write project-scoped rules into a directory that doesn't look like a real project (it requires `.git`, a language manifest, `AGENTS.md`, or an existing `.cursor/` in the path or one of its ancestors). This is intentional — without the check, an MCP server launched from `$HOME` would silently drop rules in a location Claude Code would never load. Supply a real workspace root or drop the `project_path` argument to write user-globally.
 
 ## Uninstall

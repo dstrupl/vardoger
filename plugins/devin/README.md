@@ -23,14 +23,21 @@ Audited against released Vardoger 0.4.0; full findings are in
   sessions, so only Devin CLI sessions started with `--export` are
   collectable. Most Desktop history stays out of reach.
 - **New host paths:** Devin also reads global rules from `~/.devin/rules/*.md`
-  and `~/.devin/global_rules.md`. Vardoger 0.4.0 keeps writing to
+  and `~/.devin/global_rules.md`. Vardoger keeps writing to
   `~/.config/devin/AGENTS.md`, which remains valid.
 - **Live acceptance:** still account-gated; coverage is synthetic only.
-- **Windsurf migration:** Cascade was removed from Devin Desktop on
-  2026-09-08, and the legacy [`windsurf`](../windsurf/README.md) target is
-  migrating to this integration. Devin still imports `.windsurf/rules/*.md`,
-  `~/.codeium/windsurf/skills`, and `~/.codeium/windsurf/mcp_config.json`,
-  but not `~/.codeium/windsurf/memories/global_rules.md`.
+- **Windsurf routes here since 0.4.1:** Cascade was removed from Devin
+  Desktop on 2026-09-08. In the upcoming 0.4.1 release,
+  `vardoger setup windsurf` prints a deprecation notice and runs
+  `vardoger setup devin`, and `--platform windsurf --scope global` writes the
+  same fenced block in `~/.config/devin/AGENTS.md` that `--platform devin`
+  uses. Project rules for the legacy slug stay at
+  `.windsurf/rules/vardoger.md` (with `trigger: always_on`), which Devin
+  imports. Devin also still imports `~/.codeium/windsurf/skills` and
+  `~/.codeium/windsurf/mcp_config.json`, but not
+  `~/.codeium/windsurf/memories/global_rules.md`. See the
+  [legacy Windsurf page](../windsurf/README.md) for cleanup of files from
+  earlier setups.
 
 To confirm which rule and skill files your Devin install loads, run:
 
@@ -88,7 +95,10 @@ vardoger analyze --platform devin --scope global
 ```
 
 Global output is written as a fenced Vardoger section inside
-`~/.config/devin/AGENTS.md`. Project output uses the dedicated
+`~/.config/devin/AGENTS.md`. Since 0.4.1 the legacy `windsurf` slug writes
+the same section, so a global write, a clear, or a `feedback reject` with no
+earlier generation to restore under either slug affects both; use `devin`
+consistently. Project output uses the dedicated
 `<project>/.devin/rules/vardoger.md` file with an `always_on` trigger:
 
 ```bash
