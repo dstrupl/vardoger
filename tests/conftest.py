@@ -24,9 +24,9 @@ def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     Most CLI/MCP entry points construct a ``CheckpointStore()`` without
     arguments, so the test-visible state file must live under ``tmp_path``
-    rather than the developer's real ``~/.vardoger/``. Cline's and pi's
-    directory overrides are cleared so their roots also resolve under the
-    fake home.
+    rather than the developer's real ``~/.vardoger/``. Host directory
+    overrides (Cline, pi, Copilot, VS Code and the OS config roots VS Code
+    uses) are cleared so those roots also resolve under the fake home.
     """
     home = tmp_path / "home"
     home.mkdir()
@@ -36,6 +36,10 @@ def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "CLINE_SESSION_DATA_DIR",
         "PI_CODING_AGENT_DIR",
         "PI_CODING_AGENT_SESSION_DIR",
+        "COPILOT_HOME",
+        "VARDOGER_VSCODE_USER_DIRS",
+        "XDG_CONFIG_HOME",
+        "APPDATA",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", str(home))

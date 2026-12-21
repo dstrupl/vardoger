@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,6 +103,11 @@ class CopilotConfig:
         """User-global custom-instructions file."""
         return self.home / "copilot-instructions.md"
 
+    @property
+    def skills_dir(self) -> Path:
+        """Personal skills directory read by Copilot CLI and Copilot Chat in VS Code."""
+        return self.home / "skills"
+
 
 @dataclass(frozen=True)
 class ClineConfig:
@@ -188,6 +194,41 @@ class PiConfig:
 
 
 @dataclass(frozen=True)
+class VSCodeConfig:
+    """Filesystem locations used to read GitHub Copilot Chat in VS Code.
+
+    ``user_dirs`` lists candidate VS Code ``User`` data directories (stable
+    and Insiders) for the current operating system.
+    ``VARDOGER_VSCODE_USER_DIRS`` replaces the defaults with an
+    ``os.pathsep``-separated list, e.g. for portable installs or
+    ``--user-data-dir`` profiles. ``import_dir`` holds JSON files the user
+    saved with VS Code's documented "Chat: Export Chat..." command.
+    """
+
+    user_dirs: tuple[Path, ...]
+    import_dir: Path
+
+    @classmethod
+    def from_env(
+        cls,
+        environ: Mapping[str, str] | None = None,
+        platform: str | None = None,
+    ) -> VSCodeConfig:
+        """Build configuration from the environment, home, and OS (``sys.platform``)."""
+        values = os.environ if environ is None else environ
+        configured = values.get("VARDOGER_VSCODE_USER_DIRS", "")
+        user_dirs = tuple(
+            Path(entry.strip()).expanduser()
+            for entry in configured.split(os.pathsep)
+            if entry.strip()
+        )
+        return cls(
+            user_dirs=user_dirs or _default_vscode_user_dirs(values, platform or sys.platform),
+            import_dir=Path.home() / ".vardoger" / "imports" / "vscode",
+        )
+
+
+@dataclass(frozen=True)
 class OpenClawConfig:
     """Opt-in access to OpenClaw's documented local Gateway CLI.
 
@@ -211,6 +252,21 @@ def _home_from_env(environ: Mapping[str, str] | None, variable: str, default_nam
     """Return a host home directory from ``variable`` or ``~/<default_name>``."""
     values = os.environ if environ is None else environ
     return _env_path(values, variable) or Path.home() / default_name
+
+
+_VSCODE_PRODUCT_DIRS = ("Code", "Code - Insiders")
+
+
+def _default_vscode_user_dirs(values: Mapping[str, str], platform: str) -> tuple[Path, ...]:
+    """Return VS Code stable/Insiders ``User`` directories for ``platform``."""
+    home = Path.home()
+    if platform == "darwin":
+        base = home / "Library" / "Application Support"
+    elif platform.startswith("win"):
+        base = _env_path(values, "APPDATA") or home / "AppData" / "Roaming"
+    else:
+        base = _env_path(values, "XDG_CONFIG_HOME") or home / ".config"
+    return tuple(base / product / "User" for product in _VSCODE_PRODUCT_DIRS)
 
 
 def _env_path(values: Mapping[str, str], name: str) -> Path | None:

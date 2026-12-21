@@ -10,6 +10,7 @@ generation metadata stored in state.json.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from vardoger.checkpoint import CheckpointStore
@@ -28,6 +29,7 @@ PLATFORM_KEY = {
     "cline": "cline",
     "devin": "devin",
     "pi": "pi",
+    "vscode": "vscode",
 }
 
 DEFAULT_NEW_CONVERSATION_THRESHOLD = 5
@@ -44,9 +46,10 @@ def _discover_files(platform: str) -> list[tuple]:
     from vardoger.history.devin import discover_devin_files
     from vardoger.history.openclaw import discover_openclaw_files
     from vardoger.history.pi import discover_pi_files
+    from vardoger.history.vscode import discover_vscode_files
     from vardoger.history.windsurf import discover_windsurf_files
 
-    dispatch = {
+    dispatch: dict[str, Callable[[], list[tuple]]] = {
         "cursor": discover_cursor_files,
         "claude-code": discover_claude_code_files,
         "codex": discover_codex_files,
@@ -56,6 +59,7 @@ def _discover_files(platform: str) -> list[tuple]:
         "cline": discover_cline_files,
         "devin": discover_devin_files,
         "pi": discover_pi_files,
+        "vscode": discover_vscode_files,
     }
     discover = dispatch.get(platform)
     return discover() if discover is not None else []

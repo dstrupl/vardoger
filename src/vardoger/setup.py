@@ -11,6 +11,8 @@ Handles post-install registration for each supported platform:
   - Cline: installs a native skill and prepares the global rules directory
   - Devin: installs a native skill and prepares supported ATIF imports/rules
   - Pi: installs a skill and /vardoger prompt template; prints the MCP command
+  - GitHub Copilot in VS Code: installs a personal skill and prints the
+    ``code --add-mcp`` registration command
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from vardoger import __version__
-from vardoger.config import ClineConfig, CopilotConfig, PiConfig
+from vardoger.config import ClineConfig, CopilotConfig, PiConfig, VSCodeConfig
 from vardoger.legacy import WINDSURF_DEPRECATION_NOTICE
 from vardoger.models import (
     ClaudePluginManifest,
@@ -36,6 +38,7 @@ from vardoger.models import (
     MarketplacePluginSource,
     McpServerConfig,
     PluginAuthor,
+    VSCodeMcpServerDefinition,
 )
 from vardoger.prompts import analyze_skill_body, pi_vardoger_command
 from vardoger.writers.cline import cline_global_rules_dir
@@ -103,12 +106,21 @@ _PLATFORM_LABELS: dict[str, str] = {
     "cline": "Cline",
     "devin": "Devin Local",
     "pi": "Pi",
+    "vscode": "GitHub Copilot in VS Code",
 }
 
 _PLATFORM_SKILL_NAMES: dict[str, str] = {
     "cline": "vardoger-analyze",
     "pi": "vardoger-analyze",
+    "vscode": "vardoger-analyze",
 }
+
+VSCODE_MCP_SERVER = VSCodeMcpServerDefinition(
+    name="vardoger",
+    command="vardoger",
+    args=["mcp"],
+    env={"VARDOGER_MCP_PLATFORM": "vscode"},
+)
 
 
 def _render_skill(platform: str) -> str:
@@ -424,6 +436,35 @@ def setup_pi() -> None:
     print()
     print("Optional: expose the vardoger MCP tools to pi with:")
     print(f"  {mcp_command}")
+
+
+def setup_vscode() -> None:
+    """Install the analyze skill for Copilot Chat in VS Code and print MCP setup.
+
+    VS Code discovers personal skills in ``<copilot-home>/skills/<name>/SKILL.md``
+    (``COPILOT_HOME`` relocates ``~/.copilot``); Copilot CLI scans the same
+    directory. Vardoger never edits VS Code settings: the MCP registration
+    command is printed for the user to run.
+    """
+    skill_dir = CopilotConfig.from_env().skills_dir / _PLATFORM_SKILL_NAMES["vscode"]
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(_render_skill("vscode"), encoding="utf-8")
+
+    import_dir = VSCodeConfig.from_env().import_dir
+    import_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"Installed VS Code skill at {skill_dir}")
+    print(f"Prepared VS Code chat import directory at {import_dir}")
+    print("Run `vardoger analyze --platform vscode` to generate a personalization in")
+    print("the Copilot instructions block shared with `--platform copilot`.")
+    print()
+    print("Sessions run with VS Code's default Copilot harness are stored by the")
+    print("Copilot CLI engine and are analyzed with `--platform copilot`.")
+    print("`--platform vscode` reads Local-harness sessions and chats you save with")
+    print(f'"Chat: Export Chat..." into {import_dir}.')
+    print()
+    print("Optional: register the vardoger MCP server with VS Code:")
+    print(f"  code --add-mcp '{VSCODE_MCP_SERVER.model_dump_json()}'")
     print()
     _print_getting_started()
 
