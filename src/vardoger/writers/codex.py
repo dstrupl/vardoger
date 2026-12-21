@@ -15,26 +15,13 @@ be idempotently updated without disturbing user-authored content.
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
 
 from vardoger.config import CodexConfig
+from vardoger.writers._fenced import VARDOGER_SECTION
 from vardoger.writers._projects import ensure_project
 
 logger = logging.getLogger(__name__)
-
-START_MARKER = "<!-- vardoger:start -->"
-END_MARKER = "<!-- vardoger:end -->"
-
-_SECTION_RE = re.compile(
-    re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
-    re.DOTALL,
-)
-
-
-def _wrap(content: str) -> str:
-    """Wrap content in vardoger markers."""
-    return f"{START_MARKER}\n{content}\n{END_MARKER}"
 
 
 def _agents_path(scope: str, project_path: Path | None) -> Path:
@@ -65,20 +52,7 @@ def write_codex_rules(
     if scope == "project":
         ensure_project(project_path or Path.cwd(), platform="Codex")
     output_path = _agents_path(scope, project_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    section = _wrap(content)
-
-    if output_path.is_file():
-        existing = output_path.read_text(encoding="utf-8")
-        if _SECTION_RE.search(existing):
-            updated = _SECTION_RE.sub(section, existing)
-        else:
-            updated = existing.rstrip() + "\n\n" + section + "\n"
-    else:
-        updated = section + "\n"
-
-    output_path.write_text(updated, encoding="utf-8")
+    VARDOGER_SECTION.upsert(output_path, content)
 
     logger.info("Wrote Codex rules to %s", output_path)
     override_path = output_path.with_name("AGENTS.override.md")
@@ -101,16 +75,7 @@ def read_codex_rules(
     Returns ``None`` if AGENTS.md is absent or does not contain a vardoger
     section. Other (user-authored) content in AGENTS.md is ignored.
     """
-    output_path = _agents_path(scope, project_path)
-    if not output_path.is_file():
-        return None
-    existing = output_path.read_text(encoding="utf-8")
-    match = _SECTION_RE.search(existing)
-    if match is None:
-        return None
-    section = match.group(0)
-    inner = section[len(START_MARKER) : -len(END_MARKER)]
-    return inner.strip("\n")
+    return VARDOGER_SECTION.read(_agents_path(scope, project_path))
 
 
 def clear_codex_rules(
@@ -123,15 +88,7 @@ def clear_codex_rules(
     removal, the file itself is deleted. Returns True if a block was removed.
     """
     output_path = _agents_path(scope, project_path)
-    if not output_path.is_file():
+    if not VARDOGER_SECTION.remove(output_path):
         return False
-    existing = output_path.read_text(encoding="utf-8")
-    if not _SECTION_RE.search(existing):
-        return False
-    updated = _SECTION_RE.sub("", existing).strip()
-    if updated:
-        output_path.write_text(updated + "\n", encoding="utf-8")
-    else:
-        output_path.unlink()
     logger.info("Removed Codex vardoger section from %s", output_path)
     return True

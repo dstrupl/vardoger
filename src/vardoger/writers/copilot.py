@@ -17,25 +17,13 @@ the section idempotently without disturbing hand-written content.
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
 
 from vardoger.config import CopilotConfig
+from vardoger.writers._fenced import VARDOGER_SECTION
 from vardoger.writers._projects import ensure_project
 
 logger = logging.getLogger(__name__)
-
-START_MARKER = "<!-- vardoger:start -->"
-END_MARKER = "<!-- vardoger:end -->"
-
-_SECTION_RE = re.compile(
-    re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
-    re.DOTALL,
-)
-
-
-def _wrap(content: str) -> str:
-    return f"{START_MARKER}\n{content}\n{END_MARKER}"
 
 
 def _instructions_path(scope: str, project_path: Path | None) -> Path:
@@ -65,20 +53,7 @@ def write_copilot_rules(
     if scope == "project":
         ensure_project(project_path or Path.cwd(), platform="GitHub Copilot CLI")
     output_path = _instructions_path(scope, project_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    section = _wrap(content)
-
-    if output_path.is_file():
-        existing = output_path.read_text(encoding="utf-8")
-        if _SECTION_RE.search(existing):
-            updated = _SECTION_RE.sub(section, existing)
-        else:
-            updated = existing.rstrip() + "\n\n" + section + "\n"
-    else:
-        updated = section + "\n"
-
-    output_path.write_text(updated, encoding="utf-8")
+    VARDOGER_SECTION.upsert(output_path, content)
 
     logger.info("Wrote Copilot rules to %s", output_path)
     return output_path
@@ -93,16 +68,7 @@ def read_copilot_rules(
     Returns ``None`` if the instructions file is absent or does not contain a
     vardoger section. User-authored content outside the section is ignored.
     """
-    output_path = _instructions_path(scope, project_path)
-    if not output_path.is_file():
-        return None
-    existing = output_path.read_text(encoding="utf-8")
-    match = _SECTION_RE.search(existing)
-    if match is None:
-        return None
-    section = match.group(0)
-    inner = section[len(START_MARKER) : -len(END_MARKER)]
-    return inner.strip("\n")
+    return VARDOGER_SECTION.read(_instructions_path(scope, project_path))
 
 
 def clear_copilot_rules(
@@ -115,15 +81,7 @@ def clear_copilot_rules(
     removal, the file itself is deleted. Returns True if a block was removed.
     """
     output_path = _instructions_path(scope, project_path)
-    if not output_path.is_file():
+    if not VARDOGER_SECTION.remove(output_path):
         return False
-    existing = output_path.read_text(encoding="utf-8")
-    if not _SECTION_RE.search(existing):
-        return False
-    updated = _SECTION_RE.sub("", existing).strip()
-    if updated:
-        output_path.write_text(updated + "\n", encoding="utf-8")
-    else:
-        output_path.unlink()
     logger.info("Removed Copilot vardoger section from %s", output_path)
     return True
